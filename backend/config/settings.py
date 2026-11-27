@@ -139,6 +139,17 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+# File storage. If the R2_* vars are set, files go to Cloudflare R2 via presigned
+# URLs; otherwise they are saved under MEDIA_ROOT (local development only).
+R2_ACCOUNT_ID = os.getenv("R2_ACCOUNT_ID", "")
+R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID", "")
+R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "")
+R2_BUCKET = os.getenv("R2_BUCKET", "")
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+UPLOAD_MAX_BYTES = int(os.getenv("UPLOAD_MAX_BYTES", str(10 * 1024 * 1024)))
+UPLOAD_URL_TTL = 600  # seconds a presigned upload link stays valid
+DOWNLOAD_URL_TTL = 3600  # seconds a presigned view link stays valid
 
 TRIAL_DAYS = int(os.getenv("TRIAL_DAYS", "14"))
 TRIAL_PLAN_CODE = os.getenv("TRIAL_PLAN_CODE", "fleet")  # trials get this plan's features

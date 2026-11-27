@@ -63,7 +63,17 @@ class AdminWritesOnly(permissions.BasePermission):
             return True
         return membership.is_admin
 
+class MemberCreateAdminModify(permissions.BasePermission):
+    """Any member may read and create (drivers log services and receipts);
+    only owners/managers may edit or delete."""
 
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        membership = get_membership(request)
+        if request.method in permissions.SAFE_METHODS or request.method == "POST":
+            return True
+        return membership.is_admin
 def RequiresFeature(feature):
     """Permission factory: gate an endpoint behind a plan feature."""
 

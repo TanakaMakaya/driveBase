@@ -33,3 +33,78 @@ class Vehicle(models.Model):
 
     def __str__(self):
         return self.reg_number
+
+class VehiclePhoto(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="photos")
+    file_key = models.CharField(max_length=300)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    caption = models.CharField(max_length=200, blank=True)
+    is_primary = models.BooleanField(default=False)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-is_primary", "-created_at"]
+        indexes = [models.Index(fields=["organization", "vehicle"])]
+
+
+class ServiceRecord(models.Model):
+    class ServiceType(models.TextChoices):
+        OIL_CHANGE = "oil_change", "Oil change"
+        GENERAL_SERVICE = "general_service", "General service"
+        BRAKES = "brakes", "Brakes"
+        TYRES = "tyres", "Tyres"
+        BATTERY = "battery", "Battery"
+        REPAIR = "repair", "Repair"
+        ROADWORTHY = "roadworthy", "Roadworthy / COF"
+        OTHER = "other", "Other"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="service_records")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="service_records")
+    date = models.DateField()
+    odometer = models.PositiveIntegerField(null=True, blank=True)
+    service_type = models.CharField(max_length=30, choices=ServiceType.choices, default=ServiceType.GENERAL_SERVICE)
+    description = models.CharField(max_length=300, blank=True, help_text="What was done, e.g. 'Front pads and discs'")
+    supplier = models.CharField(max_length=200, blank=True)
+    parts_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    labour_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        indexes = [
+            models.Index(fields=["organization", "date"]),
+            models.Index(fields=["organization", "vehicle", "date"]),
+        ]
+
+    @property
+    def total_cost(self):
+        return self.parts_cost + self.labour_cost
+
+
+class Attachment(models.Model):
+    class Kind(models.TextChoices):
+        RECEIPT = "receipt", "Parts receipt"
+        INVOICE = "invoice", "Labour invoice"
+        PHOTO = "photo", "Photo"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    service_record = models.ForeignKey(ServiceRecord, on_delete=models.CASCADE, related_name="attachments")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.RECEIPT)
+    file_key = models.CharField(max_length=300)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField()
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [models.Index(fields=["organization", "service_record"])]
