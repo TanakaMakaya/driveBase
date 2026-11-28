@@ -1,1 +1,60 @@
 /* You can add global styles to this file, and also import other style files */
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/instrument-serif";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-display: "Instrument Serif", Georgia, serif;
+
+  --color-moss: #2e7d5b;
+  --color-moss-tint: #6ac8a0;
+  --color-ink: #1a1e1f;
+}
+
+:root {
+  --bg: #f7f6f2;
+  --card: #fbfaf7;
+  --line: #e6e3da;
+  --text: #1b1a17;
+  --muted: #6b6860;
+  --sidebar: #1a1e1f;
+  --over-bg: #f6ddd8; --over-fg: #9a2f1f;
+  --soon-bg: #f6e7bd; --soon-fg: #6e500f;
+}
+.dark {
+  --bg: #101314;
+  --card: #171b1c;
+  --line: #262c2e;
+  --text: #f0efea;
+  --muted: #98a09b;
+  --sidebar: #0b0d0e;
+  --over-bg: #4a2420; --over-fg: #f2b8ae;
+  --soon-bg: #47391a; --soon-fg: #eac96b;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-sidebar: var(--sidebar);
+  --color-over-bg: var(--over-bg);
+  --color-over-fg: var(--over-fg);
+  --color-soon-bg: var(--soon-bg);
+  --color-soon-fg: var(--soon-fg);
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+:focus-visible { outline: 2px solid var(--color-moss); outline-offset: 2px; }
