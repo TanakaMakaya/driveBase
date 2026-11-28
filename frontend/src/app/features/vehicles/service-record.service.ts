@@ -37,6 +37,7 @@ export class ServiceRecordService {
   readonly items = signal<ServiceRecord[]>([]);
   readonly loading = signal(false);
   readonly offline = signal(false);
+  readonly all = signal<ServiceRecord[]>(this.readAllCache());
 
   async loadFor(vehicleId: string) {
     const cacheKey = `db-services-${vehicleId}`;
@@ -44,14 +45,7 @@ export class ServiceRecordService {
 
     this.loading.set(true);
     try {
-      const all: ServiceRecord[] = [];
-      let url: string | null = `${API_URL}/service-records/?vehicle=${vehicleId}`;
-      while (url) {
-        const page: Page<ServiceRecord> = await firstValueFrom(this.http.get<Page<ServiceRecord>>(url));
-        all.push(...page.results);
-        url = page.next;
-      }
-      all.sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+      const all = await this.fetchAll(`${API_URL}/service-records/?vehicle=${vehicleId}`);
       this.items.set(all);
       localStorage.setItem(cacheKey, JSON.stringify(all));
       this.offline.set(false);
@@ -63,6 +57,18 @@ export class ServiceRecordService {
     }
   }
 
+  async loadAll() {
+    try {
+      const all = await this.fetchAll(`${API_URL}/service-records/`);
+      this.all.set(all);
+      localStorage.setItem('db-services-all', JSON.stringify(all));
+      this.offline.set(false);
+    } catch (e) {
+      if ((e as HttpErrorResponse).status === 0) this.offline.set(true);
+      else throw e;
+    }
+  }
+
   create(input: ServiceInput) {
     return firstValueFrom(this.http.post<ServiceRecord>(`${API_URL}/service-records/`, input));
   }
@@ -71,5 +77,20 @@ export class ServiceRecordService {
     return firstValueFrom(
       this.http.post(`${API_URL}/attachments/`, { service_record: serviceRecord, kind, file_key: fileKey }),
     );
+  }
+
+  private async fetchAll(firstUrl: string): Promise<ServiceRecord[]> {
+    const all: ServiceRecord[] = [];
+    let url: string | null = firstUrl;
+    while (url) {
+      const page: Page<ServiceRecord> = await firstValueFrom(this.http.get<Page<ServiceRecord>>(url));
+      all.push(...page.results);
+      url = page.next;
+    }
+    return all.sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
+  }
+
+  private readAllCache(): ServiceRecord[] {
+    try { return JSON.parse(localStorage.getItem('db-services-all') ?? '[]'); } catch { return []; }
   }
 }
