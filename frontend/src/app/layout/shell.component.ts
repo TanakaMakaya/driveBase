@@ -2,9 +2,11 @@ import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ThemeMode, ThemeService } from '../core/theme.service';
 import { IconComponent } from '../shared/ui/icon.component';
+import { AuthService } from '../core/auth.service';
 
 interface NavItem { label: string; icon: string; link: string; }
 interface NavGroup { title: string; items: NavItem[]; }
+
 
 @Component({
   selector: 'app-shell',
@@ -117,6 +119,7 @@ interface NavGroup { title: string; items: NavItem[]; }
   `,
 })
 export class ShellComponent {
+    auth = inject(AuthService);
   theme = inject(ThemeService);
   menuOpen = signal(false);
 
@@ -142,8 +145,10 @@ export class ShellComponent {
   closeMenu() { this.menuOpen.set(false); }
 
   logout() {
+    
     this.menuOpen.set(false);
-    // wired to the auth service when login is built
+this.auth.logout();
+    
     console.log('logout');
   }
 }

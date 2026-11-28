@@ -1,0 +1,112 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { API_URL } from './config';
+
+export interface Subscription {
+  plan: { code: string; name: string; max_vehicles: number; max_users: number; features: string[] };
+  status: string;
+  trial_ends_at: string | null;
+  is_entitled: boolean;
+}
+export interface Membership {
+  organization_id: string;
+  organization_name: string;
+  role: 'owner' | 'manager' | 'driver' | 'viewer';
+  subscription: Subscription | null;
+}
+export interface Me {
+  id: string; email: string; first_name: string; last_name: string;
+  email_verified: boolean; memberships: Membership[];
+}
+export interface SignupPayload {
+  first_name: string; last_name: string; email: string; company_name: string;
+  password: string; password_confirm: string; accept_terms: boolean;
+}
+
+const K = { access: 'db-access', refresh: 'db-refresh', me: 'db-me' };
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private http = inject(HttpClient);
+  private router = inject(Router);
+
+  readonly user = signal<Me | null>(this.readMe());
+  readonly isLoggedIn = computed(() => !!this.user() && !!this.accessToken);
+  readonly membership = computed(() => this.user()?.memberships[0] ?? null);
+  readonly orgId = computed(() => this.membership()?.organization_id ?? null);
+  readonly orgName = computed(() => this.membership()?.organization_name ?? '');
+  readonly fullName = computed(() => {
+    const u = this.user();
+    return u ? `${u.first_name} ${u.last_name}`.trim() : '';
+  });
+  readonly initials = computed(() => {
+    const u = this.user();
+    return u ? ((u.first_name[0] ?? '') + (u.last_name[0] ?? '')).toUpperCase() : '';
+  });
+  readonly orgInitials = computed(() =>
+    this.orgName().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+  );
+  readonly trialDaysLeft = computed(() => {
+    const t = this.membership()?.subscription?.trial_ends_at;
+    if (!t) return null;
+    return Math.max(0, Math.ceil((new Date(t).getTime() - Date.now()) / 86_400_000));
+  });
+
+  get accessToken() { return localStorage.getItem(K.access); }
+  get refreshToken() { return localStorage.getItem(K.refresh); }
+
+  async login(email: string, password: string) {
+    const t = await firstValueFrom(
+      this.http.post<{ access: string; refresh: string }>(`${API_URL}/auth/login/`, { email, password }),
+    );
+    this.saveTokens(t.access, t.refresh);
+    await this.loadMe();
+  }
+
+  async signup(payload: SignupPayload) {
+    const r = await firstValueFrom(
+      this.http.post<{ user: Me; access: string; refresh: string }>(`${API_URL}/auth/signup/`, payload),
+    );
+    this.saveTokens(r.access, r.refresh);
+    this.setMe(r.user);
+  }
+
+  async loadMe() {
+    const me = await firstValueFrom(this.http.get<Me>(`${API_URL}/auth/me/`));
+    this.setMe(me);
+  }
+
+  async refresh(): Promise<boolean> {
+    const refresh = this.refreshToken;
+    if (!refresh) return false;
+    try {
+      const t = await firstValueFrom(
+        this.http.post<{ access: string; refresh?: string }>(`${API_URL}/auth/refresh/`, { refresh }),
+      );
+      this.saveTokens(t.access, t.refresh ?? refresh);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  logout() {
+    Object.values(K).forEach((k) => localStorage.removeItem(k));
+    this.user.set(null);
+    this.router.navigateByUrl('/login');
+  }
+
+  private saveTokens(access: string, refresh: string) {
+    localStorage.setItem(K.access, access);
+    localStorage.setItem(K.refresh, refresh);
+  }
+  private setMe(me: Me) {
+    localStorage.setItem(K.me, JSON.stringify(me));
+    this.user.set(me);
+  }
+  private readMe(): Me | null {
+    try { return JSON.parse(localStorage.getItem(K.me) ?? 'null'); } catch { return null; }
+  }
+}

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import dj_database_url
 from dotenv import load_dotenv
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -19,6 +20,7 @@ def env_list(name, default=""):
     return [v.strip() for v in os.getenv(name, default).split(",") if v.strip()]
 
 
+CORS_ALLOW_HEADERS = (*default_headers, "x-organization-id")
 DEBUG = env_bool("DEBUG", True)
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
