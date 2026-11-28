@@ -22,7 +22,8 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', loadComponent: page, data: { title: 'Fleet overview', section: 'Dashboard' } },
-      { path: 'vehicles', loadComponent: page, data: { title: 'Vehicles', section: 'Fleet' } },
+      { path: 'vehicles', loadComponent: () => import('./features/vehicles/vehicles.page').then((m) => m.VehiclesPage) },
+            { path: 'vehicles/:id', loadComponent: () => import('./features/vehicles/vehicle-detail.page').then((m) => m.VehicleDetailPage) },
       { path: 'team', loadComponent: page, data: { title: 'Team', section: 'Fleet' } },
       { path: 'fuel', loadComponent: page, data: { title: 'Fuel log', section: 'Costs' } },
       { path: 'services', loadComponent: page, data: { title: 'Services', section: 'Costs' } },

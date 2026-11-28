@@ -24,7 +24,7 @@ class VehicleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Vehicle
         fields = [
-            "id", "reg_number", "make", "model", "vin", "odometer",
+            "id", "reg_number", "name", "year", "make", "model", "vin", "odometer",
             "assigned_driver", "primary_photo_url", "created_at",
         ]
         read_only_fields = ["id", "created_at"]
@@ -32,6 +32,11 @@ class VehicleSerializer(serializers.ModelSerializer):
     def get_primary_photo_url(self, obj):
         photos = list(obj.photos.all())  # ordered primary-first; prefetched by the view
         return storage.view_url(photos[0].file_key, self.context.get("request")) if photos else None
+
+    def validate_year(self, value):
+        if value is not None and not (1950 <= value <= 2100):
+            raise serializers.ValidationError("Enter a valid year.")
+        return value
 
     def validate_reg_number(self, value):
         value = value.strip().upper()
