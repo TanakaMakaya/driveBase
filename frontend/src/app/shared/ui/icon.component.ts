@@ -15,12 +15,18 @@ const PATHS: Record<string, string> = {
   moon: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   sync: '<path d="M20 11a8 8 0 00-14-4M4 4v4h4M4 13a8 8 0 0014 4M20 20v-4h-4"/>',
+    dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  logout: '<path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 8l4 4-4 4M20 12H9"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17v.01"/>',
 };
 
 @Component({
   selector: 'app-icon',
-  template: `<span class="inline-flex" [innerHTML]="html()"></span>`,
+  host: { class: 'flex shrink-0' },
+  template: `<span class="flex" [innerHTML]="html()"></span>`,
 })
+
 export class IconComponent {
   private sanitizer = inject(DomSanitizer);
   name = input.required<keyof typeof PATHS>();

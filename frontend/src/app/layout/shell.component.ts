@@ -1,6 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { ThemeService } from '../core/theme.service';
+import { ThemeMode, ThemeService } from '../core/theme.service';
 import { IconComponent } from '../shared/ui/icon.component';
 
 interface NavItem { label: string; icon: string; link: string; }
@@ -11,33 +11,80 @@ interface NavGroup { title: string; items: NavItem[]; }
   imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
   template: `
     <div class="flex min-h-screen">
-      <nav class="hidden lg:flex w-[280px] shrink-0 flex-col gap-7 bg-sidebar text-[#a9a79f] px-6 pt-9 pb-6">
-        <img src="brand/logo-compact-dark.png" alt="DriveBase" class="w-[196px] px-2" />
+      <nav class="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col bg-sidebar px-4 pt-7 text-[#a9a79f] lg:flex">
+        <img src="brand/logo-compact-dark.png" alt="DriveBase" class="w-[176px] px-2" />
 
-        <div class="flex items-center gap-3 rounded-2xl border border-white/10 px-3.5 py-3">
-          <div class="size-10 rounded-[10px] bg-moss text-white grid place-items-center font-semibold">MH</div>
+        <div class="mt-5 flex items-center gap-3 rounded-2xl border border-white/10 px-3 py-2.5">
+          <div class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-moss text-sm font-semibold text-white">MH</div>
           <div class="min-w-0">
-            <div class="text-[15px] font-medium text-cream">Makaya Haulage</div>
-            <div class="text-[13px]">Fleet plan · trial 11 days left</div>
+            <div class="truncate text-[15px] font-medium text-cream">Makaya Haulage</div>
+            <div class="truncate text-xs">Fleet plan · 11 days trial</div>
           </div>
         </div>
 
-        @for (g of groups; track g.title) {
-          <div class="flex flex-col gap-1.5">
-            <div class="px-2 pb-1.5 text-xs tracking-[.2em]">{{ g.title }}</div>
-            @for (i of g.items; track i.link) {
-              <a [routerLink]="i.link" routerLinkActive="!bg-white/10 !text-cream"
-                 class="flex items-center gap-3.5 rounded-xl px-3.5 py-3 text-base hover:text-cream">
-                <app-icon [name]="i.icon" />
-                <span class="flex-1">{{ i.label }}</span>
-              </a>
-            }
-          </div>
-        }
+        <div class="mt-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-3">
+          @for (g of groups; track g.title) {
+            <div class="flex flex-col gap-0.5">
+              <div class="px-2 pb-1 text-[11px] tracking-[.2em]">{{ g.title }}</div>
+              @for (i of g.items; track i.link) {
+                <a [routerLink]="i.link" routerLinkActive="!bg-white/10 !text-cream"
+                   class="flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] hover:text-cream">
+                  <app-icon [name]="i.icon" [size]="18" />
+                  <span class="flex-1">{{ i.label }}</span>
+                </a>
+              }
+            </div>
+          }
+        </div>
 
-        <div class="mt-auto flex items-center gap-3.5 border-t border-white/10 px-2 pt-5">
-          <div class="size-11 rounded-full bg-white/10 text-cream grid place-items-center text-sm font-medium">TM</div>
-          <div><div class="text-base text-cream">Tanaka Makaya</div><div class="text-sm">Owner</div></div>
+        <!-- account row pinned to the bottom -->
+        <div class="relative border-t border-white/10 py-3">
+          @if (menuOpen()) {
+            <button type="button" class="fixed inset-0 z-40 cursor-default" aria-label="Close menu" (click)="menuOpen.set(false)"></button>
+            <div role="menu" class="absolute bottom-[68px] left-0 right-0 z-50 overflow-hidden rounded-2xl border border-white/10 bg-[#101314] text-sm text-cream shadow-2xl">
+              <div class="flex items-center justify-between px-4 py-3.5">
+                <div class="min-w-0">
+                  <div class="truncate font-medium">Tanaka Makaya</div>
+                  <div class="truncate text-xs text-[#98a09b]">tanaka&#64;makayahaulage.co.za</div>
+                </div>
+                <a routerLink="/settings" (click)="menuOpen.set(false)" aria-label="Settings" class="text-[#98a09b] hover:text-cream"><app-icon name="gear" [size]="18" /></a>
+              </div>
+              <div class="border-t border-white/10 py-1.5">
+                <a routerLink="/settings" (click)="menuOpen.set(false)" class="flex items-center justify-between px-4 py-2.5 hover:bg-white/5">Settings <app-icon name="gear" [size]="16" /></a>
+                <a routerLink="/team" (click)="menuOpen.set(false)" class="flex items-center justify-between px-4 py-2.5 hover:bg-white/5">Team <app-icon name="team" [size]="16" /></a>
+                <div class="flex items-center justify-between px-4 py-2">
+                  <span>Theme</span>
+                  <div class="flex gap-0.5 rounded-full border border-white/10 p-0.5">
+                    @for (t of themes; track t.mode) {
+                      <button type="button" (click)="theme.setMode(t.mode)" [attr.aria-label]="t.label"
+                              class="grid size-7 place-items-center rounded-full"
+                              [class]="theme.mode() === t.mode ? 'bg-white/15 text-cream' : 'text-[#98a09b]'">
+                        <app-icon [name]="t.icon" [size]="15" />
+                      </button>
+                    }
+                  </div>
+                </div>
+                <a href="#" class="flex items-center justify-between px-4 py-2.5 hover:bg-white/5">Help &amp; feedback <app-icon name="help" [size]="16" /></a>
+                <button type="button" (click)="logout()" class="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-white/5">Log out <app-icon name="logout" [size]="16" /></button>
+              </div>
+              <div class="px-3 pb-3"><button type="button" class="w-full rounded-lg bg-moss py-2.5 text-sm font-medium text-white">Choose a plan</button></div>
+              <div class="flex items-center justify-between border-t border-white/10 bg-black/20 px-4 py-3 text-moss-tint">
+                <span>Synced · working offline</span><span class="size-2 rounded-full bg-moss-tint"></span>
+              </div>
+            </div>
+          }
+          <div class="flex items-center gap-3 px-1">
+            <div class="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-medium text-cream">TM</div>
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm text-cream">Tanaka Makaya</div>
+              <div class="truncate text-xs">tanaka&#64;makayahaulage.co.za</div>
+            </div>
+            <button type="button" (click)="menuOpen.set(!menuOpen())" aria-label="Account menu" aria-haspopup="menu"
+                    [attr.aria-expanded]="menuOpen()"
+                    class="grid size-9 shrink-0 place-items-center rounded-full border border-white/15 text-cream hover:bg-white/10">
+              <app-icon name="dots" [size]="18" />
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -48,22 +95,17 @@ interface NavGroup { title: string; items: NavItem[]; }
             Synced just now · works offline
           </div>
           <div class="flex items-center gap-3">
-            <div class="hidden md:flex h-11 min-w-[220px] items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 text-sm text-muted">
+            <div class="hidden h-11 min-w-[220px] items-center gap-2.5 rounded-xl border border-line bg-card px-3.5 text-sm text-muted md:flex">
               <app-icon name="search" [size]="16" />
               <span class="flex-1">Search vehicles</span>
               <span class="rounded-md border border-line px-1.5 py-0.5 font-mono text-xs">Ctrl K</span>
             </div>
-
             <button type="button" (click)="theme.toggle()" [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
                     class="flex gap-0.5 rounded-xl bg-line/60 p-[5px]">
-              <span class="grid h-[34px] w-[38px] place-items-center rounded-[9px]"
-                    [class]="!theme.isDark() ? 'bg-card shadow-sm text-text' : 'text-muted'"><app-icon name="sun" [size]="18" /></span>
-              <span class="grid h-[34px] w-[38px] place-items-center rounded-[9px]"
-                    [class]="theme.isDark() ? 'bg-card shadow-sm text-text' : 'text-muted'"><app-icon name="moon" [size]="18" /></span>
+              <span class="grid h-[34px] w-[38px] place-items-center rounded-[9px]" [class]="!theme.isDark() ? 'bg-card text-text shadow-sm' : 'text-muted'"><app-icon name="sun" [size]="18" /></span>
+              <span class="grid h-[34px] w-[38px] place-items-center rounded-[9px]" [class]="theme.isDark() ? 'bg-card text-text shadow-sm' : 'text-muted'"><app-icon name="moon" [size]="18" /></span>
             </button>
-
-            <button type="button" aria-label="Notifications"
-                    class="relative grid size-11 place-items-center rounded-xl border border-line bg-card">
+            <button type="button" aria-label="Notifications" class="relative grid size-11 place-items-center rounded-xl border border-line bg-card">
               <app-icon name="bell" />
               <span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#9a2f1f] px-1 text-xs font-semibold text-white">4</span>
             </button>
@@ -76,6 +118,14 @@ interface NavGroup { title: string; items: NavItem[]; }
 })
 export class ShellComponent {
   theme = inject(ThemeService);
+  menuOpen = signal(false);
+
+  themes: { mode: ThemeMode; icon: string; label: string }[] = [
+    { mode: 'system', icon: 'monitor', label: 'Match device' },
+    { mode: 'light', icon: 'sun', label: 'Light' },
+    { mode: 'dark', icon: 'moon', label: 'Dark' },
+  ];
+
   groups: NavGroup[] = [
     { title: 'OVERVIEW', items: [{ label: 'Dashboard', icon: 'dash', link: '/dashboard' }] },
     { title: 'FLEET', items: [
@@ -86,6 +136,14 @@ export class ShellComponent {
       { label: 'Services', icon: 'svc', link: '/services' } ] },
     { title: 'COMPLIANCE', items: [{ label: 'Document vault', icon: 'doc', link: '/documents' }] },
     { title: 'INSIGHT', items: [{ label: 'Reports', icon: 'rep', link: '/reports' }] },
-    { title: 'ACCOUNT', items: [{ label: 'Settings', icon: 'gear', link: '/settings' }] },
   ];
+
+  @HostListener('document:keydown.escape')
+  closeMenu() { this.menuOpen.set(false); }
+
+  logout() {
+    this.menuOpen.set(false);
+    // wired to the auth service when login is built
+    console.log('logout');
+  }
 }
