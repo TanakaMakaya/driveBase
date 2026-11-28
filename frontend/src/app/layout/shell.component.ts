@@ -1,12 +1,11 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth.service';
 import { ThemeMode, ThemeService } from '../core/theme.service';
 import { IconComponent } from '../shared/ui/icon.component';
-import { AuthService } from '../core/auth.service';
 
 interface NavItem { label: string; icon: string; link: string; }
 interface NavGroup { title: string; items: NavItem[]; }
-
 
 @Component({
   selector: 'app-shell',
@@ -17,10 +16,13 @@ interface NavGroup { title: string; items: NavItem[]; }
         <img src="brand/logo-compact-dark.png" alt="DriveBase" class="w-[176px] px-2" />
 
         <div class="mt-5 flex items-center gap-3 rounded-2xl border border-white/10 px-3 py-2.5">
-          <div class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-moss text-sm font-semibold text-white">MH</div>
+          <div class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-moss text-sm font-semibold text-white">{{ auth.orgInitials() }}</div>
           <div class="min-w-0">
-            <div class="truncate text-[15px] font-medium text-cream">Makaya Haulage</div>
-            <div class="truncate text-xs">Fleet plan · 11 days trial</div>
+            <div class="truncate text-[15px] font-medium text-cream">{{ auth.orgName() }}</div>
+            <div class="truncate text-xs">
+              {{ auth.membership()?.subscription?.plan?.name }} plan
+              @if (auth.trialDaysLeft() !== null) { · {{ auth.trialDaysLeft() }} days trial }
+            </div>
           </div>
         </div>
 
@@ -46,8 +48,8 @@ interface NavGroup { title: string; items: NavItem[]; }
             <div role="menu" class="absolute bottom-[68px] left-0 right-0 z-50 overflow-hidden rounded-2xl border border-white/10 bg-[#101314] text-sm text-cream shadow-2xl">
               <div class="flex items-center justify-between px-4 py-3.5">
                 <div class="min-w-0">
-                  <div class="truncate font-medium">Tanaka Makaya</div>
-                  <div class="truncate text-xs text-[#98a09b]">tanaka&#64;makayahaulage.co.za</div>
+                  <div class="truncate font-medium">{{ auth.fullName() }}</div>
+                  <div class="truncate text-xs text-[#98a09b]">{{ auth.user()?.email }}</div>
                 </div>
                 <a routerLink="/settings" (click)="menuOpen.set(false)" aria-label="Settings" class="text-[#98a09b] hover:text-cream"><app-icon name="gear" [size]="18" /></a>
               </div>
@@ -76,10 +78,10 @@ interface NavGroup { title: string; items: NavItem[]; }
             </div>
           }
           <div class="flex items-center gap-3 px-1">
-            <div class="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-medium text-cream">TM</div>
+            <div class="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-medium text-cream">{{ auth.initials() }}</div>
             <div class="min-w-0 flex-1">
-              <div class="truncate text-sm text-cream">Tanaka Makaya</div>
-              <div class="truncate text-xs">tanaka&#64;makayahaulage.co.za</div>
+              <div class="truncate text-sm text-cream">{{ auth.fullName() }}</div>
+              <div class="truncate text-xs">{{ auth.user()?.email }}</div>
             </div>
             <button type="button" (click)="menuOpen.set(!menuOpen())" aria-label="Account menu" aria-haspopup="menu"
                     [attr.aria-expanded]="menuOpen()"
@@ -119,7 +121,7 @@ interface NavGroup { title: string; items: NavItem[]; }
   `,
 })
 export class ShellComponent {
-    auth = inject(AuthService);
+  auth = inject(AuthService);
   theme = inject(ThemeService);
   menuOpen = signal(false);
 
@@ -145,10 +147,7 @@ export class ShellComponent {
   closeMenu() { this.menuOpen.set(false); }
 
   logout() {
-    
     this.menuOpen.set(false);
-this.auth.logout();
-    
-    console.log('logout');
+    this.auth.logout();
   }
 }
