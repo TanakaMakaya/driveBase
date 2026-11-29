@@ -110,3 +110,40 @@ class Attachment(models.Model):
     class Meta:
         ordering = ["created_at"]
         indexes = [models.Index(fields=["organization", "service_record"])]
+
+class VehicleDocument(models.Model):
+    """A compliance document with an expiry date: licence disc, insurance, etc.
+    One active row per vehicle and type; renewing means updating the expiry date."""
+
+    class DocType(models.TextChoices):
+        LICENCE_DISC = "licence_disc", "Licence disc"
+        INSURANCE = "insurance", "Insurance"
+        ROADWORTHY = "roadworthy", "Roadworthy certificate"
+        OPERATING_LICENCE = "operating_licence", "Operating licence"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="documents")
+    doc_type = models.CharField(max_length=30, choices=DocType.choices)
+    expiry_date = models.DateField()
+    reference = models.CharField(max_length=100, blank=True, help_text="Policy or certificate number")
+    file_key = models.CharField(max_length=300, blank=True)
+    content_type = models.CharField(max_length=100, blank=True)
+    size = models.PositiveIntegerField(null=True, blank=True)
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["expiry_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["vehicle", "doc_type"],
+                condition=models.Q(is_deleted=False),
+                name="unique_active_doc_type_per_vehicle",
+            )
+        ]
+        indexes = [models.Index(fields=["organization", "expiry_date"])]
+
+    def __str__(self):
+        return f"{self.vehicle} {self.doc_type}"

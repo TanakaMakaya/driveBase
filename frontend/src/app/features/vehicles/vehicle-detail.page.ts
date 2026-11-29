@@ -2,13 +2,15 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { fmtDate, money } from '../../shared/format';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
+import { DocumentFormComponent } from './document-form.component';
 import { SERVICE_TYPES, ServiceRecordService } from './service-record.service';
 import { ServiceFormComponent } from './service-form.component';
 import { VehicleService } from './vehicle.service';
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, IconComponent, ServiceFormComponent],
+  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent],
   template: `
     @if (!vehicle()) {
       <div class="py-20 text-center text-muted">
@@ -51,6 +53,41 @@ import { VehicleService } from './vehicle.service';
           <div class="font-display text-5xl leading-none">{{ money(spend().total) }}</div>
           <div class="text-[15px] text-muted">parts {{ money(spend().parts) }} · labour {{ money(spend().labour) }}</div>
         </div>
+      </section>
+
+      <section class="mt-8 overflow-hidden rounded-3xl border border-line bg-card">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-8 py-6">
+          <h2 class="text-[15px] font-semibold tracking-[.18em]">DOCUMENTS</h2>
+          @if (takenTypes().length < docTypes.length) {
+            <button type="button" (click)="openDoc(null)" class="text-[15px] font-medium text-moss hover:underline">+ Add document</button>
+          }
+        </div>
+        @if (!docs.items().length && !docs.loading()) {
+          <div class="px-8 py-10 text-center text-muted">
+            No documents yet. Add the licence disc, insurance and roadworthy so DriveBase can warn you before they expire.
+          </div>
+        }
+        @for (d of docs.items(); track d.id) {
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-line px-8 py-5 last:border-b-0">
+            <div class="min-w-0">
+              <div class="text-lg">{{ d.doc_type_label }}</div>
+              <div class="mt-1 text-sm text-muted">
+                @if (d.status === 'overdue') { Expired {{ fmtDate(d.expiry_date) }} }
+                @else { Valid to {{ fmtDate(d.expiry_date) }} }
+                @if (d.reference) { · {{ d.reference }} }
+                @if (d.url) { · <a [href]="d.url" target="_blank" rel="noopener" class="font-medium text-moss hover:underline">View scan ↗</a> }
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+              @switch (d.status) {
+                @case ('overdue') { <span class="whitespace-nowrap rounded-full bg-over-bg px-3.5 py-1.5 text-sm font-medium text-over-fg">● {{ -d.days_left }}d overdue</span> }
+                @case ('soon') { <span class="whitespace-nowrap rounded-full bg-soon-bg px-3.5 py-1.5 text-sm font-medium text-soon-fg">● {{ d.days_left }}d left</span> }
+                @default { <span class="whitespace-nowrap text-sm text-muted">Valid</span> }
+              }
+              <button type="button" (click)="openDoc(d)" class="rounded-xl border border-line px-4 py-2 text-sm font-medium hover:bg-line/40">Renew</button>
+            </div>
+          </div>
+        }
       </section>
 
       <section class="mt-8 overflow-hidden rounded-3xl border border-line bg-card">
@@ -112,6 +149,10 @@ import { VehicleService } from './vehicle.service';
         <app-service-form [vehicleId]="vehicle()!.id" [odometer]="vehicle()!.odometer"
                           (closed)="adding.set(false)" (saved)="onSaved()" />
       }
+      @if (docOpen()) {
+        <app-document-form [vehicleId]="vehicle()!.id" [existing]="docEditing()" [takenTypes]="takenTypes()"
+                           (closed)="docOpen.set(false)" (saved)="onDocSaved()" />
+      }
     }
   `,
 })
@@ -119,14 +160,19 @@ export class VehicleDetailPage implements OnInit {
   private route = inject(ActivatedRoute);
   vehicles = inject(VehicleService);
   records = inject(ServiceRecordService);
+  docs = inject(DocumentService);
 
   money = money;
   fmtDate = fmtDate;
+  docTypes = DOC_TYPES;
   adding = signal(false);
+  docOpen = signal(false);
+  docEditing = signal<VehicleDoc | null>(null);
   year = signal<number | null>(null);
   private id = this.route.snapshot.paramMap.get('id') ?? '';
 
   vehicle = computed(() => this.vehicles.items().find((v) => v.id === this.id) ?? null);
+  takenTypes = computed(() => this.docs.items().map((d) => d.doc_type));
   years = computed(() =>
     [...new Set(this.records.items().map((r) => Number(r.date.slice(0, 4))))].sort((a, b) => b - a),
   );
@@ -148,15 +194,26 @@ export class VehicleDetailPage implements OnInit {
   ngOnInit() {
     if (!this.vehicles.loaded()) this.vehicles.load().catch(() => {});
     this.records.loadFor(this.id).catch(() => {});
+    this.docs.loadFor(this.id).catch(() => {});
   }
 
   typeLabel(t: string) {
     return SERVICE_TYPES.find((x) => x.value === t)?.label ?? t;
   }
 
+  openDoc(d: VehicleDoc | null) {
+    this.docEditing.set(d);
+    this.docOpen.set(true);
+  }
+
   async onSaved() {
     this.adding.set(false);
     await this.records.loadFor(this.id).catch(() => {});
     await this.vehicles.load().catch(() => {}); // odometer may have moved
+  }
+
+  async onDocSaved() {
+    this.docOpen.set(false);
+    await this.docs.loadFor(this.id).catch(() => {});
   }
 }
