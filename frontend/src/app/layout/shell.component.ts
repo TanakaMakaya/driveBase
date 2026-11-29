@@ -1,15 +1,17 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { NotificationService } from '../core/notification.service';
 import { ThemeMode, ThemeService } from '../core/theme.service';
 import { IconComponent } from '../shared/ui/icon.component';
+import { NotificationsPanelComponent } from './notifications-panel.component';
 
 interface NavItem { label: string; icon: string; link: string; }
 interface NavGroup { title: string; items: NavItem[]; }
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, NotificationsPanelComponent],
   template: `
     <div class="flex min-h-screen">
       <nav class="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col bg-sidebar px-4 pt-7 text-[#a9a79f] lg:flex">
@@ -109,20 +111,26 @@ interface NavGroup { title: string; items: NavItem[]; }
               <span class="grid h-[34px] w-[38px] place-items-center rounded-[9px]" [class]="!theme.isDark() ? 'bg-card text-text shadow-sm' : 'text-muted'"><app-icon name="sun" [size]="18" /></span>
               <span class="grid h-[34px] w-[38px] place-items-center rounded-[9px]" [class]="theme.isDark() ? 'bg-card text-text shadow-sm' : 'text-muted'"><app-icon name="moon" [size]="18" /></span>
             </button>
-            <button type="button" aria-label="Notifications" class="relative grid size-11 place-items-center rounded-xl border border-line bg-card">
+            <button type="button" (click)="notify.open.set(true)" aria-haspopup="dialog"
+                    [attr.aria-label]="notify.count() ? 'Notifications, ' + notify.count() + ' to look at' : 'Notifications'"
+                    class="relative grid size-11 place-items-center rounded-xl border border-line bg-card">
               <app-icon name="bell" />
-              <span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#9a2f1f] px-1 text-xs font-semibold text-white">4</span>
+              @if (notify.count()) {
+                <span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#9a2f1f] px-1 text-xs font-semibold text-white">{{ notify.count() > 9 ? '9+' : notify.count() }}</span>
+              }
             </button>
           </div>
         </div>
         <router-outlet />
       </main>
     </div>
+    <app-notifications-panel />
   `,
 })
-export class ShellComponent {
+export class ShellComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   theme = inject(ThemeService);
+  notify = inject(NotificationService);
   menuOpen = signal(false);
 
   themes: { mode: ThemeMode; icon: string; label: string }[] = [
@@ -143,11 +151,15 @@ export class ShellComponent {
     { title: 'INSIGHT', items: [{ label: 'Reports', icon: 'rep', link: '/reports' }] },
   ];
 
+  ngOnInit() { this.notify.start(); }
+  ngOnDestroy() { this.notify.stop(); }
+
   @HostListener('document:keydown.escape')
   closeMenu() { this.menuOpen.set(false); }
 
   logout() {
     this.menuOpen.set(false);
+    this.notify.stop();
     this.auth.logout();
   }
 }

@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { NotificationService } from '../../core/notification.service';
 import { fmtDate, money } from '../../shared/format';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { SERVICE_TYPES, ServiceRecordService } from '../vehicles/service-record.service';
@@ -43,16 +44,19 @@ const SERVICE_DUE_DAYS = 180;
         <div class="text-[15px] text-muted">parts {{ money(ytd().parts) }} · labour {{ money(ytd().labour) }}</div>
       </div>
       <div class="flex flex-col gap-2.5 bg-card px-8 py-7">
-        <div class="text-[13px] font-medium tracking-[.16em] text-muted">NEEDS ATTENTION</div>
-        <div class="font-display text-6xl leading-none">{{ attention().length }}</div>
-        <div class="text-[15px] text-muted">{{ attention().length === 1 ? 'vehicle' : 'vehicles' }} due for a service</div>
+        <div class="text-[13px] font-medium tracking-[.16em] text-muted">DOCUMENTS EXPIRING</div>
+        <div class="font-display text-6xl leading-none">{{ notify.count() }}</div>
+        <div class="text-[15px] text-muted">
+          @if (notify.overdue().length) { {{ notify.overdue().length }} overdue · }
+          within the next 30 days
+        </div>
       </div>
     </section>
 
     @if (!vehicles.items().length && vehicles.loaded()) {
       <section class="mt-8 rounded-3xl border border-line bg-card p-14 text-center">
         <div class="font-display text-4xl">Start with your first vehicle</div>
-        <p class="mx-auto mt-3 max-w-md text-muted">Add a truck, then log its services and costs. This page fills in as you go.</p>
+        <p class="mx-auto mt-3 max-w-md text-muted">Add a truck, then log its services, costs and documents. This page fills in as you go.</p>
         <a routerLink="/vehicles" class="mt-6 inline-block rounded-[14px] bg-moss px-6 py-3 font-medium text-white">Go to vehicles</a>
       </section>
     } @else {
@@ -76,28 +80,55 @@ const SERVICE_DUE_DAYS = 180;
           }
         </div>
 
-        <div class="min-w-0 flex-[2_1_340px] overflow-hidden rounded-3xl border border-line bg-card">
-          <div class="border-b border-line px-8 py-6">
-            <h2 class="text-[15px] font-semibold tracking-[.18em]">NEEDS ATTENTION</h2>
+        <div class="flex min-w-0 flex-[2_1_340px] flex-col gap-7">
+          <div class="overflow-hidden rounded-3xl border border-line bg-card">
+            <div class="border-b border-line px-8 py-6">
+              <h2 class="text-[15px] font-semibold tracking-[.18em]">EXPIRING DOCUMENTS</h2>
+            </div>
+            @if (!notify.count()) {
+              <div class="p-10 text-center text-muted">Every document is in date.</div>
+            }
+            @for (n of notify.items(); track n.id) {
+              <a [routerLink]="['/vehicles', n.vehicle]" class="flex items-center justify-between gap-3 border-b border-line px-8 py-5 last:border-b-0 hover:bg-line/30">
+                <div class="min-w-0">
+                  <div class="text-lg">{{ docLabel(n.title) }}</div>
+                  <div class="mt-1 font-mono text-sm text-muted">{{ n.vehicle_reg }}</div>
+                </div>
+                @if (n.level === 'overdue') {
+                  <span class="whitespace-nowrap rounded-full bg-over-bg px-3.5 py-1.5 text-sm font-medium text-over-fg">● {{ notify.when(n) }}</span>
+                } @else {
+                  <span class="whitespace-nowrap rounded-full bg-soon-bg px-3.5 py-1.5 text-sm font-medium text-soon-fg">● {{ notify.when(n) }}</span>
+                }
+              </a>
+            }
+            <div class="bg-bg/60 px-8 py-5 text-[15px] leading-relaxed text-muted">
+              An expired disc or lapsed insurance can ground a truck. Clear these first.
+            </div>
           </div>
-          @if (!attention().length) {
-            <div class="p-10 text-center text-muted">Every vehicle has a recent service.</div>
-          }
-          @for (a of attention(); track a.id) {
-            <a [routerLink]="['/vehicles', a.id]" class="flex items-center justify-between gap-3 border-b border-line px-8 py-5 last:border-b-0 hover:bg-line/30">
-              <div class="min-w-0">
-                <div class="text-lg">Service</div>
-                <div class="mt-1 font-mono text-sm text-muted">{{ a.reg }}</div>
-              </div>
-              @if (a.days === null) {
-                <span class="whitespace-nowrap text-sm text-muted">No service logged</span>
-              } @else {
-                <span class="whitespace-nowrap rounded-full bg-soon-bg px-3.5 py-1.5 text-sm font-medium text-soon-fg">● {{ a.days }}d since service</span>
-              }
-            </a>
-          }
-          <div class="bg-bg/60 px-8 py-5 text-[15px] leading-relaxed text-muted">
-            Vehicles with no general service or oil change in the last {{ dueDays }} days.
+
+          <div class="overflow-hidden rounded-3xl border border-line bg-card">
+            <div class="border-b border-line px-8 py-6">
+              <h2 class="text-[15px] font-semibold tracking-[.18em]">SERVICE DUE</h2>
+            </div>
+            @if (!attention().length) {
+              <div class="p-10 text-center text-muted">Every vehicle has a recent service.</div>
+            }
+            @for (a of attention(); track a.id) {
+              <a [routerLink]="['/vehicles', a.id]" class="flex items-center justify-between gap-3 border-b border-line px-8 py-5 last:border-b-0 hover:bg-line/30">
+                <div class="min-w-0">
+                  <div class="text-lg">Service</div>
+                  <div class="mt-1 font-mono text-sm text-muted">{{ a.reg }}</div>
+                </div>
+                @if (a.days === null) {
+                  <span class="whitespace-nowrap text-sm text-muted">No service logged</span>
+                } @else {
+                  <span class="whitespace-nowrap rounded-full bg-soon-bg px-3.5 py-1.5 text-sm font-medium text-soon-fg">● {{ a.days }}d since service</span>
+                }
+              </a>
+            }
+            <div class="bg-bg/60 px-8 py-5 text-[15px] leading-relaxed text-muted">
+              No general service or oil change in the last {{ dueDays }} days.
+            </div>
           </div>
         </div>
       </section>
@@ -128,6 +159,7 @@ export class DashboardPage implements OnInit {
   auth = inject(AuthService);
   vehicles = inject(VehicleService);
   records = inject(ServiceRecordService);
+  notify = inject(NotificationService);
 
   money = money;
   fmtDate = fmtDate;
@@ -177,9 +209,14 @@ export class DashboardPage implements OnInit {
   ngOnInit() {
     if (!this.vehicles.loaded()) this.vehicles.load().catch(() => {});
     this.records.loadAll().catch(() => {});
+    this.notify.load().catch(() => {});
   }
 
   typeLabel(t: string) {
     return SERVICE_TYPES.find((x) => x.value === t)?.label ?? t;
+  }
+
+  docLabel(title: string) {
+    return title.replace(/ (expired|expires)$/, '');
   }
 }
