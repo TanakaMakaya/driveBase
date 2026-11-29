@@ -12,11 +12,14 @@ export interface Vehicle {
   model: string;
   vin: string;
   odometer: number;
-  assigned_driver: string | null;
+  driver: string | null;
+  driver_name: string | null;
   primary_photo_url: string | null;
   created_at: string;
 }
-export type VehicleInput = Partial<Omit<Vehicle, 'id' | 'created_at' | 'primary_photo_url'>>;
+export type VehicleInput = Partial<
+  Omit<Vehicle, 'id' | 'created_at' | 'primary_photo_url' | 'driver_name'>
+>;
 
 interface Page<T> { count: number; next: string | null; results: T[]; }
 
@@ -41,8 +44,7 @@ export class VehicleService {
         all.push(...page.results);
         url = page.next;
       }
-      this.items.set(all);
-      localStorage.setItem(CACHE, JSON.stringify(all));
+      this.store(all);
       this.offline.set(false);
     } catch (e) {
       if ((e as HttpErrorResponse).status === 0) this.offline.set(true);
@@ -55,10 +57,19 @@ export class VehicleService {
 
   async create(input: VehicleInput) {
     const v = await firstValueFrom(this.http.post<Vehicle>(`${API_URL}/vehicles/`, input));
-    const list = [...this.items(), v].sort((a, b) => a.reg_number.localeCompare(b.reg_number));
+    this.store([...this.items(), v].sort((a, b) => a.reg_number.localeCompare(b.reg_number)));
+    return v;
+  }
+
+  async update(id: string, patch: VehicleInput) {
+    const v = await firstValueFrom(this.http.patch<Vehicle>(`${API_URL}/vehicles/${id}/`, patch));
+    this.store(this.items().map((x) => (x.id === id ? v : x)));
+    return v;
+  }
+
+  private store(list: Vehicle[]) {
     this.items.set(list);
     localStorage.setItem(CACHE, JSON.stringify(list));
-    return v;
   }
 
   private readCache(): Vehicle[] {

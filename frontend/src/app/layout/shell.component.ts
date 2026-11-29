@@ -143,12 +143,14 @@ export class ShellComponent implements OnInit, OnDestroy {
     { title: 'OVERVIEW', items: [{ label: 'Dashboard', icon: 'dash', link: '/dashboard' }] },
     { title: 'FLEET', items: [
       { label: 'Vehicles', icon: 'veh', link: '/vehicles' },
+      { label: 'Drivers', icon: 'drv', link: '/drivers' },
       { label: 'Team', icon: 'team', link: '/team' } ] },
     { title: 'COSTS', items: [
       { label: 'Fuel log', icon: 'fuel', link: '/fuel' },
       { label: 'Services', icon: 'svc', link: '/services' } ] },
     { title: 'COMPLIANCE', items: [{ label: 'Document vault', icon: 'doc', link: '/documents' }] },
     { title: 'INSIGHT', items: [{ label: 'Reports', icon: 'rep', link: '/reports' }] },
+
   ];
 
   ngOnInit() { this.notify.start(); }

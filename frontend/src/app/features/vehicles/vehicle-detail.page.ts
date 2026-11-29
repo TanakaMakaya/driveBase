@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { fmtDate, money } from '../../shared/format';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { DriverService } from '../drivers/driver.service';
 import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
 import { DocumentFormComponent } from './document-form.component';
 import { SERVICE_TYPES, ServiceRecordService } from './service-record.service';
@@ -29,6 +30,16 @@ import { VehicleService } from './vehicle.service';
             @if (vehicle()!.year) { · {{ vehicle()!.year }} }
             @if (vehicle()!.make || vehicle()!.model) { · {{ vehicle()!.make }} {{ vehicle()!.model }} }
           </div>
+          <label class="mt-4 flex items-center gap-3 text-sm text-muted">
+            Driver
+            <select (change)="assignDriver($any($event.target).value)"
+                    class="rounded-xl border border-line bg-card px-3 py-2 text-text">
+              <option value="" [selected]="!vehicle()!.driver">Unassigned</option>
+              @for (d of drivers.items(); track d.id) {
+                <option [value]="d.id" [selected]="d.id === vehicle()!.driver">{{ d.name }}</option>
+              }
+            </select>
+          </label>
         </div>
         <button type="button" (click)="adding.set(true)"
                 class="rounded-[14px] bg-moss px-6 py-3.5 text-base font-medium text-white">+ Log service</button>
@@ -161,6 +172,7 @@ export class VehicleDetailPage implements OnInit {
   vehicles = inject(VehicleService);
   records = inject(ServiceRecordService);
   docs = inject(DocumentService);
+  drivers = inject(DriverService);
 
   money = money;
   fmtDate = fmtDate;
@@ -195,6 +207,7 @@ export class VehicleDetailPage implements OnInit {
     if (!this.vehicles.loaded()) this.vehicles.load().catch(() => {});
     this.records.loadFor(this.id).catch(() => {});
     this.docs.loadFor(this.id).catch(() => {});
+    if (!this.drivers.loaded()) this.drivers.load().catch(() => {});
   }
 
   typeLabel(t: string) {
@@ -204,6 +217,11 @@ export class VehicleDetailPage implements OnInit {
   openDoc(d: VehicleDoc | null) {
     this.docEditing.set(d);
     this.docOpen.set(true);
+  }
+
+  async assignDriver(id: string) {
+    await this.vehicles.update(this.id, { driver: id || null }).catch(() => {});
+    await this.drivers.load().catch(() => {}); // refresh each driver's truck count
   }
 
   async onSaved() {
