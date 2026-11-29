@@ -18,7 +18,7 @@ def _is_driver(request):
 
 
 class VehicleViewSet(OrgScopedViewSet):
-    queryset = Vehicle.objects.filter(is_deleted=False).select_related("assigned_driver").prefetch_related("photos")
+    queryset = Vehicle.objects.filter(is_deleted=False).select_related("assigned_driver", "driver").prefetch_related("photos")
     serializer_class = VehicleSerializer
     search_fields = ["reg_number", "make", "model"]
 

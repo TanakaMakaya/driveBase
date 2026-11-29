@@ -19,6 +19,7 @@ class Vehicle(models.Model):
     assigned_driver = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_vehicles"
     )
+    driver = models.ForeignKey("Driver", null=True, blank=True, on_delete=models.SET_NULL, related_name="vehicles")
     is_deleted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -162,3 +163,44 @@ class ReminderLog(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["document", "expiry_date", "threshold"], name="unique_reminder_per_bucket")
         ]
+
+
+class Driver(models.Model):
+    """A driver is just a name and a number: they don't log in. Managers assign
+    them to trucks and note them on fuel fills."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="drivers")
+    name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=30, blank=True)
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        indexes = [models.Index(fields=["organization", "name"])]
+
+    def __str__(self):
+        return self.name
+
+
+class FuelLog(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="fuel_logs")
+    driver = models.ForeignKey(Driver, null=True, blank=True, on_delete=models.SET_NULL, related_name="fuel_logs")
+    date = models.DateField()
+    odometer = models.PositiveIntegerField(null=True, blank=True)
+    litres = models.DecimalField(max_digits=8, decimal_places=2)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    station = models.CharField(max_length=120, blank=True)
+    file_key = models.CharField(max_length=300, blank=True)
+    content_type = models.CharField(max_length=100, blank=True)
+    size = models.PositiveIntegerField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        indexes = [models.Index(fields=["organization", "vehicle", "date"])]

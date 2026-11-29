@@ -5,7 +5,7 @@ from rest_framework import serializers
 from accounts.models import Membership
 
 from . import storage
-from .models import Attachment, ServiceRecord, Vehicle, VehiclePhoto
+from .models import Attachment, Driver, ServiceRecord, Vehicle, VehiclePhoto
 from .tenancy import get_membership
 
 
@@ -20,12 +20,13 @@ def _is_driver(serializer):
 
 class VehicleSerializer(serializers.ModelSerializer):
     primary_photo_url = serializers.SerializerMethodField()
+    driver_name = serializers.CharField(source="driver.name", read_only=True, default=None)
 
     class Meta:
         model = Vehicle
         fields = [
             "id", "reg_number", "name", "year", "make", "model", "vin", "odometer",
-            "assigned_driver", "primary_photo_url", "created_at",
+            "assigned_driver", "driver", "driver_name", "primary_photo_url", "created_at",
         ]
         read_only_fields = ["id", "created_at"]
 
@@ -46,6 +47,11 @@ class VehicleSerializer(serializers.ModelSerializer):
         if qs.exists():
             raise serializers.ValidationError("A vehicle with this registration already exists.")
         return value
+
+    def validate_driver(self, driver):
+        if driver is not None and (driver.organization_id != _org(self).id or driver.is_deleted):
+            raise serializers.ValidationError("Driver not found.")
+        return driver
 
     def validate_assigned_driver(self, user):
         if user is None:

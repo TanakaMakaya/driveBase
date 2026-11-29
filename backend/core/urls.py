@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .documents import DocumentViewSet, NotificationsView
+from .fleet import DriverViewSet, FuelLogViewSet
 from .uploads import LocalUploadView, PresignView
 from .views import AttachmentViewSet, ServiceRecordViewSet, VehiclePhotoViewSet, VehicleViewSet
 
@@ -11,6 +12,8 @@ router.register("vehicle-photos", VehiclePhotoViewSet, basename="vehicle-photo")
 router.register("service-records", ServiceRecordViewSet, basename="service-record")
 router.register("attachments", AttachmentViewSet, basename="attachment")
 router.register("documents", DocumentViewSet, basename="document")
+router.register("drivers", DriverViewSet, basename="driver")
+router.register("fuel-logs", FuelLogViewSet, basename="fuel-log")
 
 urlpatterns = [
     path("uploads/presign/", PresignView.as_view(), name="upload-presign"),
