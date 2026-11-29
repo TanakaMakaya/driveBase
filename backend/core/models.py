@@ -147,3 +147,18 @@ class VehicleDocument(models.Model):
 
     def __str__(self):
         return f"{self.vehicle} {self.doc_type}"
+
+
+class ReminderLog(models.Model):
+    """Remembers which reminder emails were sent, so a daily job never repeats itself.
+    Keyed by expiry date, so renewing a document starts a fresh schedule."""
+
+    document = models.ForeignKey(VehicleDocument, on_delete=models.CASCADE, related_name="reminders")
+    expiry_date = models.DateField()
+    threshold = models.IntegerField(help_text="Days-before bucket (30, 14, 7, 1, 0) or -1, -2... for weekly overdue")
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["document", "expiry_date", "threshold"], name="unique_reminder_per_bucket")
+        ]
