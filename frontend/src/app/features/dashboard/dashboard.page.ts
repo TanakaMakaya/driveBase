@@ -4,10 +4,16 @@ import { AuthService } from '../../core/auth.service';
 import { NotificationService } from '../../core/notification.service';
 import { fmtDate, money } from '../../shared/format';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { FuelService } from '../fuel/fuel.service';
 import { SERVICE_TYPES, ServiceRecordService } from '../vehicles/service-record.service';
 import { VehicleService } from '../vehicles/vehicle.service';
 
 const SERVICE_DUE_DAYS = 180;
+
+interface Activity {
+  id: string; kind: 'service' | 'fuel'; vehicle: string; reg: string;
+  title: string; date: string; created: string; amount: number;
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -21,7 +27,7 @@ const SERVICE_DUE_DAYS = 180;
       </p>
     </header>
 
-    @if (records.offline()) {
+    @if (records.offline() || fuel.offline()) {
       <div class="mt-6 rounded-xl bg-soon-bg px-4 py-3 text-sm text-soon-fg">You're offline. Showing the last saved data.</div>
     }
 
@@ -34,14 +40,14 @@ const SERVICE_DUE_DAYS = 180;
         </div>
       </div>
       <div class="flex flex-col gap-2.5 bg-card px-8 py-7">
-        <div class="text-[13px] font-medium tracking-[.16em] text-muted">MAINTENANCE · {{ monthLabel }}</div>
-        <div class="font-display text-5xl leading-none">{{ money(month().total) }}</div>
-        <div class="text-[15px] text-muted">{{ month().count }} {{ month().count === 1 ? 'job' : 'jobs' }} logged</div>
+        <div class="text-[13px] font-medium tracking-[.16em] text-muted">FUEL · {{ monthLabel }}</div>
+        <div class="font-display text-5xl leading-none">{{ money(fuelMonth().amount) }}</div>
+        <div class="text-[15px] text-muted">{{ fuelMonth().litres.toLocaleString('en-ZA', { maximumFractionDigits: 0 }) }} L logged</div>
       </div>
       <div class="flex flex-col gap-2.5 bg-card px-8 py-7">
-        <div class="text-[13px] font-medium tracking-[.16em] text-muted">MAINTENANCE · {{ year }}</div>
-        <div class="font-display text-5xl leading-none">{{ money(ytd().total) }}</div>
-        <div class="text-[15px] text-muted">parts {{ money(ytd().parts) }} · labour {{ money(ytd().labour) }}</div>
+        <div class="text-[13px] font-medium tracking-[.16em] text-muted">MAINTENANCE · {{ monthLabel }}</div>
+        <div class="font-display text-5xl leading-none">{{ money(month().total) }}</div>
+        <div class="text-[15px] text-muted">{{ month().count }} {{ month().count === 1 ? 'job' : 'jobs' }} completed</div>
       </div>
       <div class="flex flex-col gap-2.5 bg-card px-8 py-7">
         <div class="text-[13px] font-medium tracking-[.16em] text-muted">DOCUMENTS EXPIRING</div>
@@ -56,26 +62,28 @@ const SERVICE_DUE_DAYS = 180;
     @if (!vehicles.items().length && vehicles.loaded()) {
       <section class="mt-8 rounded-3xl border border-line bg-card p-14 text-center">
         <div class="font-display text-4xl">Start with your first vehicle</div>
-        <p class="mx-auto mt-3 max-w-md text-muted">Add a truck, then log its services, costs and documents. This page fills in as you go.</p>
+        <p class="mx-auto mt-3 max-w-md text-muted">Add a truck, then log its fuel, services and documents. This page fills in as you go.</p>
         <a routerLink="/vehicles" class="mt-6 inline-block rounded-[14px] bg-moss px-6 py-3 font-medium text-white">Go to vehicles</a>
       </section>
     } @else {
       <section class="mt-8 flex flex-wrap items-start gap-7">
         <div class="min-w-0 flex-[3_1_480px] overflow-hidden rounded-3xl border border-line bg-card">
           <div class="flex items-center justify-between border-b border-line px-8 py-6">
-            <h2 class="text-[15px] font-semibold tracking-[.18em]">RECENT SERVICES</h2>
+            <h2 class="text-[15px] font-semibold tracking-[.18em]">RECENT ACTIVITY</h2>
           </div>
           @if (!recent().length) {
-            <div class="p-10 text-center text-muted">No services logged yet.</div>
+            <div class="p-10 text-center text-muted">Nothing logged yet. Log a fuel fill or a service to get started.</div>
           }
-          @for (r of recent(); track r.id) {
-            <a [routerLink]="['/vehicles', r.vehicle]" class="flex items-center gap-5 border-b border-line px-8 py-5 last:border-b-0 hover:bg-line/30">
-              <div class="grid size-12 shrink-0 place-items-center rounded-full bg-line/60 text-muted"><app-icon name="svc" /></div>
-              <div class="min-w-0 flex-1">
-                <div class="truncate text-lg">{{ typeLabel(r.service_type) }}@if (r.supplier) { · {{ r.supplier }} }</div>
-                <div class="mt-1 text-sm text-muted"><span class="font-mono">{{ r.vehicle_reg }}</span> · {{ fmtDate(r.date) }}</div>
+          @for (a of recent(); track a.id) {
+            <a [routerLink]="['/vehicles', a.vehicle]" class="flex items-center gap-5 border-b border-line px-8 py-5 last:border-b-0 hover:bg-line/30">
+              <div class="grid size-12 shrink-0 place-items-center rounded-full bg-line/60 text-muted">
+                <app-icon [name]="a.kind === 'fuel' ? 'fuel' : 'svc'" />
               </div>
-              <div class="whitespace-nowrap text-lg font-medium">{{ money(r.total_cost) }}</div>
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-lg">{{ a.title }}</div>
+                <div class="mt-1 text-sm text-muted"><span class="font-mono">{{ a.reg }}</span> · {{ fmtDate(a.date) }}</div>
+              </div>
+              <div class="whitespace-nowrap text-lg font-medium">{{ money(a.amount) }}</div>
             </a>
           }
         </div>
@@ -134,22 +142,34 @@ const SERVICE_DUE_DAYS = 180;
       </section>
 
       <section class="mt-8 overflow-hidden rounded-3xl border border-line bg-card">
-        <div class="flex items-center justify-between border-b border-line px-8 py-6">
-          <h2 class="text-[15px] font-semibold tracking-[.18em]">COST BY VEHICLE · {{ year }}</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-8 py-6">
+          <h2 class="text-[15px] font-semibold tracking-[.18em]">RUNNING COST BY VEHICLE · {{ year }}</h2>
+          <span class="text-sm text-muted">fuel + maintenance</span>
         </div>
         @if (!byVehicle().length) {
-          <div class="p-10 text-center text-muted">Costs appear here once you log services.</div>
+          <div class="p-10 text-center text-muted">Costs appear here once you log fuel or services.</div>
         }
-        <div class="grid gap-x-12 px-8 py-2 md:grid-cols-2">
-          @for (c of byVehicle(); track c.id) {
-            <a [routerLink]="['/vehicles', c.id]" class="flex items-center justify-between gap-4 border-b border-line py-4 hover:opacity-80">
-              <div class="min-w-0">
-                <div class="truncate text-lg">{{ c.name }}</div>
-                <div class="mt-0.5 font-mono text-sm text-muted">{{ c.reg }}</div>
-              </div>
-              <div class="font-display text-3xl">{{ money(c.total) }}</div>
-            </a>
-          }
+        @for (c of byVehicle(); track c.id) {
+          <a [routerLink]="['/vehicles', c.id]" class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-8 py-5 last:border-b-0 hover:bg-line/30">
+            <div class="min-w-0 flex-1 basis-48">
+              <div class="truncate text-lg">{{ c.name }}</div>
+              <div class="mt-0.5 font-mono text-sm text-muted">{{ c.reg }}</div>
+            </div>
+            <div class="text-sm text-muted">
+              fuel {{ money(c.fuel) }} · maintenance {{ money(c.maintenance) }}
+            </div>
+            <div class="w-28 text-right text-sm">
+              @if (c.l100 !== null) {
+                <span class="font-mono text-base">{{ c.l100.toFixed(1) }}</span> <span class="text-muted">L/100 km</span>
+              } @else {
+                <span class="text-muted">no efficiency yet</span>
+              }
+            </div>
+            <div class="w-36 text-right font-display text-3xl">{{ money(c.total) }}</div>
+          </a>
+        }
+        <div class="bg-bg/60 px-8 py-5 text-[15px] leading-relaxed text-muted">
+          L/100 km needs at least two fills with an odometer reading. Fill the tank each time for the most accurate figure.
         </div>
       </section>
     }
@@ -159,6 +179,7 @@ export class DashboardPage implements OnInit {
   auth = inject(AuthService);
   vehicles = inject(VehicleService);
   records = inject(ServiceRecordService);
+  fuel = inject(FuelService);
   notify = inject(NotificationService);
 
   money = money;
@@ -172,14 +193,36 @@ export class DashboardPage implements OnInit {
 
   limit = computed(() => this.auth.membership()?.subscription?.plan?.max_vehicles ?? null);
 
-  private sum(list: { parts_cost: string; labour_cost: string }[]) {
-    let parts = 0, labour = 0;
-    for (const r of list) { parts += Number(r.parts_cost); labour += Number(r.labour_cost); }
-    return { parts, labour, total: parts + labour, count: list.length };
-  }
-  month = computed(() => this.sum(this.records.all().filter((r) => r.date.startsWith(this.ym))));
-  ytd = computed(() => this.sum(this.records.all().filter((r) => r.date.startsWith(String(this.year)))));
-  recent = computed(() => this.records.all().slice(0, 6));
+  month = computed(() => {
+    const list = this.records.all().filter((r) => r.date.startsWith(this.ym));
+    return { total: list.reduce((s, r) => s + Number(r.total_cost), 0), count: list.length };
+  });
+
+  fuelMonth = computed(() => {
+    let litres = 0, amount = 0;
+    for (const f of this.fuel.items()) {
+      if (!f.date.startsWith(this.ym)) continue;
+      litres += Number(f.litres);
+      amount += Number(f.amount);
+    }
+    return { litres, amount };
+  });
+
+  recent = computed<Activity[]>(() => {
+    const list: Activity[] = [
+      ...this.records.all().map((r) => ({
+        id: 's' + r.id, kind: 'service' as const, vehicle: r.vehicle, reg: r.vehicle_reg,
+        title: this.typeLabel(r.service_type) + (r.supplier ? ' · ' + r.supplier : ''),
+        date: r.date, created: r.created_at, amount: Number(r.total_cost),
+      })),
+      ...this.fuel.items().map((f) => ({
+        id: 'f' + f.id, kind: 'fuel' as const, vehicle: f.vehicle, reg: f.vehicle_reg,
+        title: Number(f.litres).toLocaleString('en-ZA', { maximumFractionDigits: 1 }) + ' L' + (f.station ? ' · ' + f.station : ''),
+        date: f.date, created: f.created_at, amount: Number(f.amount),
+      })),
+    ];
+    return list.sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created)).slice(0, 6);
+  });
 
   attention = computed(() => {
     const out: { id: string; reg: string; days: number | null }[] = [];
@@ -195,21 +238,36 @@ export class DashboardPage implements OnInit {
   });
 
   byVehicle = computed(() => {
-    const totals = new Map<string, number>();
-    for (const r of this.records.all()) {
-      if (!r.date.startsWith(String(this.year))) continue;
-      totals.set(r.vehicle, (totals.get(r.vehicle) ?? 0) + Number(r.total_cost));
-    }
-    return this.vehicles.items()
-      .filter((v) => totals.has(v.id))
-      .map((v) => ({ id: v.id, reg: v.reg_number, name: v.name || v.reg_number, total: totals.get(v.id)! }))
-      .sort((a, b) => b.total - a.total);
+    const y = String(this.year);
+    const rows = this.vehicles.items().map((v) => {
+      const maintenance = this.records.all()
+        .filter((r) => r.vehicle === v.id && r.date.startsWith(y))
+        .reduce((s, r) => s + Number(r.total_cost), 0);
+      const fills = this.fuel.items().filter((f) => f.vehicle === v.id && f.date.startsWith(y));
+      const fuelCost = fills.reduce((s, f) => s + Number(f.amount), 0);
+      return {
+        id: v.id, reg: v.reg_number, name: v.name || v.reg_number,
+        maintenance, fuel: fuelCost, total: maintenance + fuelCost, l100: this.l100(fills),
+      };
+    });
+    return rows.filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   });
 
   ngOnInit() {
     if (!this.vehicles.loaded()) this.vehicles.load().catch(() => {});
     this.records.loadAll().catch(() => {});
+    this.fuel.load().catch(() => {});
     this.notify.load().catch(() => {});
+  }
+
+  /** Litres per 100 km from fills with odometer readings: the first fill only marks the start. */
+  private l100(fills: { odometer: number | null; litres: string }[]): number | null {
+    const withOdo = fills.filter((f) => f.odometer).sort((a, b) => a.odometer! - b.odometer!);
+    if (withOdo.length < 2) return null;
+    const distance = withOdo[withOdo.length - 1].odometer! - withOdo[0].odometer!;
+    if (distance <= 0) return null;
+    const litres = withOdo.slice(1).reduce((s, f) => s + Number(f.litres), 0);
+    return (litres / distance) * 100;
   }
 
   typeLabel(t: string) {
