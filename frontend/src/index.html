@@ -2,14 +2,34 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Frontend</title>
+    <title>DriveBase</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#2E7D5B" />
+    <script>try{var t=localStorage.getItem('db-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
+    <style>
+      html,body{margin:0;background:#F7F6F2}
+      html.dark,html.dark body{background:#101314}
+      #splash{position:fixed;inset:0;display:grid;place-items:center}
+      .sp-dark{display:none}
+      html.dark .sp-light{display:none}
+      html.dark .sp-dark{display:inline}
+      @media (prefers-reduced-motion:reduce){#splash g{display:none}}
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div id="splash" role="status" aria-label="Loading DriveBase">
+        <svg viewBox="0 0 528 378" width="132" height="94" aria-hidden="true">
+          <path id="splash-road" d="M96 302 L104 291 L112 279 L120 269 L128 258 L136 249 L144 240 L152 231 L160 223 L168 215 L176 208 L184 201 L192 194 L200 188 L208 183 L216 177 L224 172 L232 168 L240 163 L248 160 L256 156 L264 153 L272 150 L280 147 L288 144 L296 142 L304 140 L312 138 L320 137 L328 135 L336 134 L344 133 L352 132 L360 132 L368 131 L376 131 L384 130" fill="none"/>
+          <image class="sp-light" href="brand/loader-mark-light.png" width="528" height="378"/>
+          <image class="sp-dark" href="brand/loader-mark-dark.png" width="528" height="378"/>
+          <g opacity="0"><animateMotion dur="1.8s" begin="-0.00s" repeatCount="indefinite" rotate="auto" calcMode="linear"><mpath href="#splash-road"/></animateMotion><animate attributeName="opacity" dur="1.8s" begin="-0.00s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.12;0.9;1"/><rect x="-30" y="-12.5" width="60" height="25" rx="2" fill="#2E7D5B"><animateTransform attributeName="transform" type="scale" dur="1.8s" begin="-0.00s" repeatCount="indefinite" values="1 1;0.36 0.1" keyTimes="0;1"/></rect></g><g opacity="0"><animateMotion dur="1.8s" begin="-0.36s" repeatCount="indefinite" rotate="auto" calcMode="linear"><mpath href="#splash-road"/></animateMotion><animate attributeName="opacity" dur="1.8s" begin="-0.36s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.12;0.9;1"/><rect x="-30" y="-12.5" width="60" height="25" rx="2" fill="#2E7D5B"><animateTransform attributeName="transform" type="scale" dur="1.8s" begin="-0.36s" repeatCount="indefinite" values="1 1;0.36 0.1" keyTimes="0;1"/></rect></g><g opacity="0"><animateMotion dur="1.8s" begin="-0.72s" repeatCount="indefinite" rotate="auto" calcMode="linear"><mpath href="#splash-road"/></animateMotion><animate attributeName="opacity" dur="1.8s" begin="-0.72s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.12;0.9;1"/><rect x="-30" y="-12.5" width="60" height="25" rx="2" fill="#2E7D5B"><animateTransform attributeName="transform" type="scale" dur="1.8s" begin="-0.72s" repeatCount="indefinite" values="1 1;0.36 0.1" keyTimes="0;1"/></rect></g><g opacity="0"><animateMotion dur="1.8s" begin="-1.08s" repeatCount="indefinite" rotate="auto" calcMode="linear"><mpath href="#splash-road"/></animateMotion><animate attributeName="opacity" dur="1.8s" begin="-1.08s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.12;0.9;1"/><rect x="-30" y="-12.5" width="60" height="25" rx="2" fill="#2E7D5B"><animateTransform attributeName="transform" type="scale" dur="1.8s" begin="-1.08s" repeatCount="indefinite" values="1 1;0.36 0.1" keyTimes="0;1"/></rect></g><g opacity="0"><animateMotion dur="1.8s" begin="-1.44s" repeatCount="indefinite" rotate="auto" calcMode="linear"><mpath href="#splash-road"/></animateMotion><animate attributeName="opacity" dur="1.8s" begin="-1.44s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.12;0.9;1"/><rect x="-30" y="-12.5" width="60" height="25" rx="2" fill="#2E7D5B"><animateTransform attributeName="transform" type="scale" dur="1.8s" begin="-1.44s" repeatCount="indefinite" values="1 1;0.36 0.1" keyTimes="0;1"/></rect></g>
+        </svg>
+      </div>
+    </app-root>
     <noscript>Please enable JavaScript to continue using this application.</noscript>
   </body>
 </html>

@@ -10,6 +10,7 @@ import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
 import { DocumentFormComponent } from './document-form.component';
 import { SERVICE_TYPES, ServiceRecord, ServiceRecordService } from './service-record.service';
 import { VehicleFormComponent } from './vehicle-form.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 import { DocumentViewerComponent } from '../documents/document-viewer.component';
 import { ServiceFormComponent } from './service-form.component';
 import { VehicleService } from './vehicle.service';
@@ -17,11 +18,11 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent, ExportMenuComponent, VehicleFormComponent, ConfirmDialogComponent, DocumentViewerComponent],
+  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent, ExportMenuComponent, VehicleFormComponent, ConfirmDialogComponent, DocumentViewerComponent, LoaderComponent],
   template: `
     @if (!vehicle()) {
       <div class="py-20 text-center text-muted">
-        @if (vehicles.loading() || !vehicles.loaded()) { Loading… }
+        @if (vehicles.loading() || !vehicles.loaded()) { <span class="inline-flex"><app-loader [size]="88" /></span> }
         @else { Vehicle not found. <a routerLink="/vehicles" class="text-moss underline">Back to vehicles</a> }
       </div>
     } @else {

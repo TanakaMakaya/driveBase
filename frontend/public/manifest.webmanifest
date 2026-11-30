@@ -1,7 +1,9 @@
 {
-  "name": "frontend",
-  "short_name": "frontend",
+  "name": "DriveBase",
+  "short_name": "DriveBase",
   "display": "standalone",
+  "theme_color": "#2E7D5B",
+  "background_color": "#F7F6F2",
   "scope": "./",
   "start_url": "./",
   "icons": [
