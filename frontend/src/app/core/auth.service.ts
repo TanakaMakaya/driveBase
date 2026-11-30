@@ -65,6 +65,7 @@ export class AuthService {
   get refreshToken() { return localStorage.getItem(K.refresh); }
 
   async login(email: string, password: string) {
+    this.clearLocalData(); // never show a previous account's cached data
     const t = await firstValueFrom(
       this.http.post<{ access: string; refresh: string }>(`${API_URL}/auth/login/`, { email, password }),
     );
@@ -73,6 +74,7 @@ export class AuthService {
   }
 
   async signup(payload: SignupPayload) {
+    this.clearLocalData();
     const r = await firstValueFrom(
       this.http.post<{ user: Me; access: string; refresh: string }>(`${API_URL}/auth/signup/`, payload),
     );
@@ -100,9 +102,18 @@ export class AuthService {
   }
 
   logout() {
-    Object.values(K).forEach((k) => localStorage.removeItem(k));
+    this.clearLocalData();
     this.user.set(null);
-    this.router.navigateByUrl('/login');
+    // full page load: wipes every service's in-memory data so the next account starts clean
+    window.location.assign('/login');
+  }
+
+  /** Removes tokens and all cached data (db-*), keeping only the theme choice. */
+  private clearLocalData() {
+    const keep = new Set(['db-theme']);
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('db-') && !keep.has(k))
+      .forEach((k) => localStorage.removeItem(k));
   }
 
   private saveTokens(access: string, refresh: string) {

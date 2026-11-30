@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from './config';
+import { VehicleService } from '../features/vehicles/vehicle.service';
 
 export interface Notice {
   id: string;
@@ -19,10 +20,15 @@ const CACHE = 'db-notices';
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private http = inject(HttpClient);
+  private vehicles = inject(VehicleService);
 
   readonly items = signal<Notice[]>(this.readCache());
   readonly open = signal(false);
   readonly count = computed(() => this.items().length);
+  /** Shown until the first vehicle is added. */
+  readonly welcome = computed(() => this.vehicles.loaded() && this.vehicles.items().length === 0);
+  /** Bell badge: expiring documents plus the welcome notice. */
+  readonly badge = computed(() => this.items().length + (this.welcome() ? 1 : 0));
   readonly overdue = computed(() => this.items().filter((n) => n.level === 'overdue'));
   readonly soon = computed(() => this.items().filter((n) => n.level === 'soon'));
 
@@ -42,6 +48,7 @@ export class NotificationService {
   /** Refresh now, when the tab regains focus, when the network returns, and every 5 minutes. */
   start() {
     this.refresh();
+    if (!this.vehicles.loaded()) this.vehicles.load().catch(() => {});
     window.addEventListener('focus', this.refresh);
     window.addEventListener('online', this.refresh);
     this.timer = setInterval(this.refresh, 5 * 60 * 1000);

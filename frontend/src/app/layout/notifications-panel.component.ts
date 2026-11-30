@@ -15,13 +15,24 @@ import { fmtDate } from '../shared/format';
           <div>
             <div class="font-display text-3xl">Notifications</div>
             <div class="mt-0.5 text-sm text-muted">
-              {{ notify.count() ? notify.count() + ' to look at' : 'Nothing needs your attention' }}
+              {{ notify.badge() ? notify.badge() + ' to look at' : 'Nothing needs your attention' }}
             </div>
           </div>
           <button type="button" (click)="close()" aria-label="Close" class="text-2xl leading-none text-muted">×</button>
         </div>
 
-        @if (!notify.count()) {
+        @if (notify.welcome()) {
+          <a routerLink="/help" (click)="close()" class="flex items-start gap-3.5 border-t border-line px-6 py-4 hover:bg-line/30">
+            <span class="mt-2 size-2 shrink-0 rounded-full bg-moss"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-[15px] font-medium">Welcome to DriveBase</div>
+              <div class="mt-0.5 text-[13px] text-muted">Add your first vehicle and follow the short guide to get set up.</div>
+            </div>
+            <span class="whitespace-nowrap rounded-full bg-moss px-3 py-1 text-xs font-medium text-white">Get started</span>
+          </a>
+        }
+
+        @if (!notify.badge()) {
           <div class="px-6 pb-10 pt-6 text-center text-muted">All documents are in date. We'll warn you 30 days before anything expires.</div>
         }
 

@@ -108,7 +108,7 @@ export class RegisterPage {
     try {
       const v = this.form.getRawValue();
       await this.auth.signup({ ...v, email: v.email.trim().toLowerCase(), company_name: v.company_name.trim() });
-      await this.router.navigateByUrl('/dashboard');
+      await this.router.navigateByUrl('/help');
     } catch (e) {
       const err = e as HttpErrorResponse;
       if (err.status === 400 && err.error && typeof err.error === 'object') {

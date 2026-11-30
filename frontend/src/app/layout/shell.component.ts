@@ -138,11 +138,11 @@ interface NavGroup { title: string; items: NavItem[]; }
               <span class="grid h-[34px] w-[38px] place-items-center rounded-[9px]" [class]="theme.isDark() ? 'bg-card text-text shadow-sm' : 'text-muted'"><app-icon name="moon" [size]="18" /></span>
             </button>
             <button type="button" (click)="notify.open.set(true)" aria-haspopup="dialog"
-                    [attr.aria-label]="notify.count() ? 'Notifications, ' + notify.count() + ' to look at' : 'Notifications'"
+                    [attr.aria-label]="notify.badge() ? 'Notifications, ' + notify.badge() + ' to look at' : 'Notifications'"
                     class="relative grid size-11 place-items-center rounded-xl border border-line bg-card">
               <app-icon name="bell" />
-              @if (notify.count()) {
-                <span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#9a2f1f] px-1 text-xs font-semibold text-white">{{ notify.count() > 9 ? '9+' : notify.count() }}</span>
+              @if (notify.badge()) {
+                <span class="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#9a2f1f] px-1 text-xs font-semibold text-white">{{ notify.badge() > 9 ? '9+' : notify.badge() }}</span>
               }
             </button>
           </div>
