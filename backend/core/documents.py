@@ -30,7 +30,7 @@ def status_for(days):
 
 class DocumentSerializer(StoredFileMixin, serializers.ModelSerializer):
     vehicle_reg = serializers.CharField(source="vehicle.reg_number", read_only=True)
-    doc_type_label = serializers.CharField(source="get_doc_type_display", read_only=True)
+    doc_type_label = serializers.CharField(source="label", read_only=True)
     days_left = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
     url = serializers.SerializerMethodField()
@@ -39,7 +39,7 @@ class DocumentSerializer(StoredFileMixin, serializers.ModelSerializer):
     class Meta:
         model = VehicleDocument
         fields = [
-            "id", "vehicle", "vehicle_reg", "doc_type", "doc_type_label", "expiry_date", "reference",
+            "id", "vehicle", "vehicle_reg", "doc_type", "name", "doc_type_label", "expiry_date", "reference",
             "file_key", "url", "days_left", "status", "updated_at",
         ]
         read_only_fields = ["id", "updated_at"]
@@ -66,21 +66,23 @@ class DocumentSerializer(StoredFileMixin, serializers.ModelSerializer):
     def validate(self, attrs):
         vehicle = attrs.get("vehicle") or getattr(self.instance, "vehicle", None)
         doc_type = attrs.get("doc_type") or getattr(self.instance, "doc_type", None)
+        is_other = doc_type == VehicleDocument.DocType.OTHER
+        name = attrs.get("name", getattr(self.instance, "name", "")) or ""
+        name = " ".join(name.split())
+        if is_other and not name:
+            raise serializers.ValidationError({"name": "Give this document a name, for example Fire extinguisher."})
+        attrs["name"] = name if is_other else ""  # standard types never carry a custom name
         qs = VehicleDocument.objects.filter(vehicle=vehicle, doc_type=doc_type, is_deleted=False)
+        qs = qs.filter(name__iexact=attrs["name"]) if is_other else qs
         if self.instance:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
             raise serializers.ValidationError(
-                {"doc_type": "This vehicle already has this document. Update its expiry date instead."}
+                {"name" if is_other else "doc_type": "This vehicle already has this document. Update its expiry date instead."}
             )
         if not attrs.get("file_key"):
             attrs.pop("file_key", None)
         return self._with_file_info(attrs)
-
-
-def _is_driver_request(request):
-    membership = get_membership(request)
-    return membership.role == membership.Role.DRIVER
 
 
 def _scoped_documents(request):
@@ -89,6 +91,11 @@ def _scoped_documents(request):
     if _is_driver_request(request):
         qs = qs.filter(vehicle__assigned_driver=request.user)
     return qs.select_related("vehicle")
+
+
+def _is_driver_request(request):
+    membership = get_membership(request)
+    return membership.role == membership.Role.DRIVER
 
 
 class DocumentViewSet(OrgScopedViewSet):
@@ -132,7 +139,7 @@ class NotificationsView(APIView):
         for d in docs:
             n = days_left(d.expiry_date)
             level = status_for(n)
-            label = d.get_doc_type_display()
+            label = d.label
             results.append({
                 "id": str(d.id),
                 "level": level,

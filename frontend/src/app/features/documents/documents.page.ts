@@ -7,7 +7,7 @@ import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component
 import { IconComponent } from '../../shared/ui/icon.component';
 import { DocumentFormComponent } from '../vehicles/document-form.component';
 import { DocumentViewerComponent } from './document-viewer.component';
-import { DOC_TYPES, DocumentService, VehicleDoc } from '../vehicles/document.service';
+import { DocumentService, VehicleDoc } from '../vehicles/document.service';
 import { VehicleService } from '../vehicles/vehicle.service';
 
 type Filter = 'all' | 'overdue' | 'soon' | 'valid';
@@ -189,13 +189,6 @@ export class DocumentsPage implements OnInit {
 
   continueWith(id: string) {
     if (!id) return;
-    if (this.takenFor(id).length >= DOC_TYPES.length) {
-      // every type already exists for this vehicle: use Renew on the existing ones
-      this.picking.set(false);
-      this.filter.set('all');
-      this.vehicleId.set(id);
-      return;
-    }
     this.chosen.set(id);
     this.editingDoc.set(null);
     this.picking.set(false);

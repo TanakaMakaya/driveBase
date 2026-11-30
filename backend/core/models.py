@@ -116,18 +116,20 @@ class Attachment(models.Model):
 
 class VehicleDocument(models.Model):
     """A compliance document with an expiry date: licence disc, insurance, etc.
-    One active row per vehicle and type; renewing means updating the expiry date."""
+    One active row per vehicle and type (for "Other", per custom name); renewing means updating the expiry date."""
 
     class DocType(models.TextChoices):
         LICENCE_DISC = "licence_disc", "Licence disc"
         INSURANCE = "insurance", "Insurance"
         ROADWORTHY = "roadworthy", "Roadworthy certificate"
         OPERATING_LICENCE = "operating_licence", "Operating licence"
+        OTHER = "other", "Other"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
     vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="documents")
     doc_type = models.CharField(max_length=30, choices=DocType.choices)
+    name = models.CharField(max_length=80, blank=True, help_text="Custom name, used when the type is Other")
     expiry_date = models.DateField()
     reference = models.CharField(max_length=100, blank=True, help_text="Policy or certificate number")
     file_key = models.CharField(max_length=300, blank=True)
@@ -141,15 +143,22 @@ class VehicleDocument(models.Model):
         ordering = ["expiry_date"]
         constraints = [
             models.UniqueConstraint(
-                fields=["vehicle", "doc_type"],
+                fields=["vehicle", "doc_type", "name"],
                 condition=models.Q(is_deleted=False),
-                name="unique_active_doc_type_per_vehicle",
+                name="unique_active_doc_per_vehicle_type_name",
             )
         ]
         indexes = [models.Index(fields=["organization", "expiry_date"])]
 
+    @property
+    def label(self):
+        """What to show people: the custom name for 'Other', otherwise the type's name."""
+        if self.doc_type == self.DocType.OTHER and self.name:
+            return self.name
+        return self.get_doc_type_display()
+
     def __str__(self):
-        return f"{self.vehicle} {self.doc_type}"
+        return f"{self.vehicle} {self.label}"
 
 
 class ReminderLog(models.Model):

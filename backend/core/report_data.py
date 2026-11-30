@@ -71,7 +71,7 @@ def document_rows(docs):
         n = days_left(d.expiry_date)
         rows.append({
             "reg": d.vehicle.reg_number,
-            "type": d.get_doc_type_display(),
+            "type": d.label,
             "expiry": d.expiry_date,
             "days_left": n,
             "status": status_for(n),

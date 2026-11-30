@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, inject, input, output, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, UploadService } from '../../core/upload.service';
 import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
@@ -25,6 +26,15 @@ import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
             </select>
             @if (fe('doc_type')) { <span class="text-sm text-over-fg">{{ fe('doc_type') }}</span> }
           </label>
+
+          @if (isOther()) {
+            <label class="flex flex-col gap-2">
+              <span class="text-xs font-medium tracking-[.14em] text-muted">NAME</span>
+              <input formControlName="name" maxlength="80" placeholder="Fire extinguisher, tracker, permit…"
+                     class="min-h-12 rounded-[14px] border border-line bg-bg px-3.5" />
+              @if (fe('name')) { <span class="text-sm text-over-fg">{{ fe('name') }}</span> }
+            </label>
+          }
 
           <label class="flex flex-col gap-2">
             <span class="text-xs font-medium tracking-[.14em] text-muted">EXPIRY DATE</span>
@@ -53,7 +63,7 @@ import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
 
         <div class="mt-8 flex justify-end gap-3">
           <button type="button" (click)="closed.emit()" class="rounded-[14px] border border-line px-6 py-3 font-medium">Cancel</button>
-          <button type="submit" [disabled]="busy() || form.invalid"
+          <button type="submit" [disabled]="busy() || form.invalid || (isOther() && !form.controls.name.value.trim())"
                   class="rounded-[14px] bg-moss px-6 py-3 font-medium text-white disabled:opacity-50">
             {{ busy() ? 'Saving…' : (existing() ? 'Save new date' : 'Add document') }}
           </button>
@@ -80,15 +90,19 @@ export class DocumentFormComponent {
 
   form = this.fb.nonNullable.group({
     doc_type: ['', Validators.required],
+    name: [''],
     expiry_date: ['', Validators.required],
     reference: [''],
   });
+
+  private docType = toSignal(this.form.controls.doc_type.valueChanges, { initialValue: '' });
+  isOther = computed(() => (this.existing()?.doc_type ?? this.docType()) === 'other');
 
   constructor() {
     queueMicrotask(() => {
       const d = this.existing();
       if (d) {
-        this.form.patchValue({ doc_type: d.doc_type, expiry_date: d.expiry_date, reference: d.reference });
+        this.form.patchValue({ doc_type: d.doc_type, name: d.name ?? '', expiry_date: d.expiry_date, reference: d.reference });
         this.form.controls.doc_type.disable();
       } else {
         this.form.patchValue({ doc_type: this.available()[0]?.value ?? '' });
@@ -103,7 +117,7 @@ export class DocumentFormComponent {
 
   available() {
     const d = this.existing();
-    return d ? DOC_TYPES.filter((t) => t.value === d.doc_type) : DOC_TYPES.filter((t) => !this.takenTypes().includes(t.value));
+    return d ? DOC_TYPES.filter((t) => t.value === d.doc_type) : DOC_TYPES.filter((t) => t.value === 'other' || !this.takenTypes().includes(t.value));
   }
 
   fe(f: string) { return this.serverErrors()[f]?.[0] ?? ''; }
@@ -137,8 +151,8 @@ export class DocumentFormComponent {
       const file_key = this.file() ? await this.uploads.upload(this.file()!, 'attachments') : undefined;
       const base = { expiry_date: v.expiry_date, reference: v.reference.trim(), ...(file_key ? { file_key } : {}) };
       const d = this.existing();
-      if (d) await this.docs.update(d.id, base);
-      else await this.docs.create({ vehicle: this.vehicleId(), doc_type: v.doc_type, ...base });
+      if (d) await this.docs.update(d.id, d.doc_type === 'other' ? { ...base, name: v.name.trim() } : base);
+      else await this.docs.create({ vehicle: this.vehicleId(), doc_type: v.doc_type, name: v.doc_type === 'other' ? v.name.trim() : '', ...base });
       this.saved.emit();
     } catch (e) {
       const err = e as HttpErrorResponse;

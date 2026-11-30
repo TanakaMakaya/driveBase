@@ -105,3 +105,33 @@ class DocumentTests(Base):
         self.assertEqual(self.client.delete(f"{DOCS}{doc['id']}/").status_code, 204)
         self.assertEqual(self.client.get(DOCS).data["count"], 0)
         self.assertEqual(self.add().status_code, 201)  # type can be re-added
+
+    # "Other" documents carry a custom name and can repeat with different names.
+
+    def test_other_needs_a_name(self):
+        res = self.add("other")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("name", res.data)
+
+    def test_several_others_with_different_names(self):
+        a = self.add("other", name="Fire extinguisher")
+        b = self.add("other", name="Tracker subscription")
+        self.assertEqual((a.status_code, b.status_code), (201, 201), (a.content, b.content))
+        self.assertEqual(a.data["doc_type_label"], "Fire extinguisher")
+
+    def test_same_other_name_rejected_ignoring_case_and_spaces(self):
+        self.assertEqual(self.add("other", name="Fire extinguisher").status_code, 201)
+        dup = self.add("other", name="  fire   EXTINGUISHER ")
+        self.assertEqual(dup.status_code, 400)
+        self.assertIn("name", dup.data)
+
+    def test_standard_types_ignore_a_name(self):
+        res = self.add("insurance", name="Whatever")
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data["name"], "")
+        self.assertEqual(res.data["doc_type_label"], "Insurance")
+
+    def test_other_label_in_notifications(self):
+        self.add("other", -2, name="Fire extinguisher")
+        res = self.client.get(NOTIFS)
+        self.assertEqual(res.data["results"][0]["title"], "Fire extinguisher expired")

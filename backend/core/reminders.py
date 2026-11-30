@@ -26,7 +26,7 @@ def bucket_for(days_left):
 
 
 def describe(doc, days_left):
-    label = doc.get_doc_type_display()
+    label = doc.label
     when = doc.expiry_date.strftime("%-d %b %Y")
     if days_left < 0:
         n = -days_left

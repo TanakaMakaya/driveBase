@@ -5,12 +5,12 @@ import { API_URL } from '../../core/config';
 
 export interface VehicleDoc {
   id: string; vehicle: string; vehicle_reg: string;
-  doc_type: string; doc_type_label: string;
+  doc_type: string; name: string; doc_type_label: string;
   expiry_date: string; reference: string; url: string | null;
   days_left: number; status: 'overdue' | 'soon' | 'valid'; updated_at: string;
 }
 export interface DocInput {
-  vehicle: string; doc_type: string; expiry_date: string; reference: string; file_key?: string;
+  vehicle: string; doc_type: string; name?: string; expiry_date: string; reference: string; file_key?: string;
 }
 
 export const DOC_TYPES: { value: string; label: string }[] = [
@@ -18,6 +18,7 @@ export const DOC_TYPES: { value: string; label: string }[] = [
   { value: 'insurance', label: 'Insurance' },
   { value: 'roadworthy', label: 'Roadworthy certificate' },
   { value: 'operating_licence', label: 'Operating licence' },
+  { value: 'other', label: 'Other (your own name)' },
 ];
 
 interface Page<T> { next: string | null; results: T[]; }

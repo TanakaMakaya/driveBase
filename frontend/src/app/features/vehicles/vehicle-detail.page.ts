@@ -82,9 +82,7 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
       <section class="mt-8 overflow-hidden rounded-3xl border border-line bg-card">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-8 py-6">
           <h2 class="text-[15px] font-semibold tracking-[.18em]">DOCUMENTS</h2>
-          @if (takenTypes().length < docTypes.length) {
-            <button type="button" (click)="openDoc(null)" class="text-[15px] font-medium text-moss hover:underline">+ Add document</button>
-          }
+          <button type="button" (click)="openDoc(null)" class="text-[15px] font-medium text-moss hover:underline">+ Add document</button>
         </div>
         @if (!docs.items().length && !docs.loading()) {
           <div class="px-8 py-10 text-center text-muted">
