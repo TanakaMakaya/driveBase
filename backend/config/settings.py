@@ -20,7 +20,6 @@ def env_list(name, default=""):
     return [v.strip() for v in os.getenv(name, default).split(",") if v.strip()]
 
 
-CORS_ALLOW_HEADERS = (*default_headers, "x-organization-id")
 DEBUG = env_bool("DEBUG", True)
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
@@ -114,6 +113,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # CORS: the Angular app on Cloudflare Pages
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:4200")
+CORS_ALLOW_HEADERS = (*default_headers, "x-organization-id")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -127,7 +127,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "300/min", "auth": "10/min", "export": "20/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "300/min", "auth": "10/min", "export": "20/min", "feedback": "5/min"},
 }
 
 SIMPLE_JWT = {
@@ -141,6 +141,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
 # File storage. If the R2_* vars are set, files go to Cloudflare R2 via presigned
 # URLs; otherwise they are saved under MEDIA_ROOT (local development only).
 R2_ACCOUNT_ID = os.getenv("R2_ACCOUNT_ID", "")
@@ -159,6 +160,7 @@ TRIAL_PLAN_CODE = os.getenv("TRIAL_PLAN_CODE", "fleet")  # trials get this plan'
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "DriveBase <no-reply@drivebase.local>")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:4200")
+FEEDBACK_TO_EMAIL = os.getenv("FEEDBACK_TO_EMAIL", "")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")

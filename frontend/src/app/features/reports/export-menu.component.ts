@@ -8,7 +8,7 @@ import { ExportService, ExportKind } from './export.service';
   template: `
     <div class="flex flex-wrap items-center gap-2">
       <select
-        class="h-9 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+        class="h-9 rounded-lg border border-line bg-bg px-2.5 text-sm text-text"
         aria-label="Period"
         [value]="year()"
         (change)="year.set($any($event.target).value)"
@@ -18,7 +18,7 @@ import { ExportService, ExportKind } from './export.service';
         }
       </select>
 
-      <div class="inline-flex overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700" role="group" aria-label="Format">
+      <div class="inline-flex overflow-hidden rounded-lg border border-line " role="group" aria-label="Format">
         @for (f of formats; track f.value) {
           <button
             type="button"
@@ -39,7 +39,7 @@ import { ExportService, ExportKind } from './export.service';
       >{{ busy() ? 'Preparing…' : 'Download' }}</button>
     </div>
     @if (error()) {
-      <p class="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">{{ error() }}</p>
+      <p class="mt-2 text-sm text-over-fg" role="alert">{{ error() }}</p>
     }
   `,
 })

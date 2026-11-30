@@ -11,25 +11,26 @@ interface VehicleOpt { id: string; reg_number: string; name?: string; }
   standalone: true,
   imports: [ExportMenuComponent],
   template: `
-    <div class="mx-auto max-w-3xl space-y-6">
+    <div class="max-w-3xl space-y-6">
       <div>
-        <h1 class="text-2xl font-semibold">Reports</h1>
-        <p class="mt-1 text-sm text-neutral-500">Download running costs and document status as PDF or Excel.</p>
+        <div class="text-[13px] font-medium tracking-[.2em] text-muted">INSIGHT</div>
+        <h1 class="mt-2.5 font-display text-5xl leading-none lg:text-7xl">Fleet reports</h1>
+        <p class="mt-3.5 max-w-xl text-lg text-muted">Download running costs and document status as PDF or Excel.</p>
       </div>
 
-      <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-800">
-        <h2 class="font-semibold">Fleet report</h2>
-        <p class="mb-4 mt-1 text-sm text-neutral-500">
+      <section class="rounded-3xl border border-line bg-card p-7">
+        <h2 class="text-[13px] font-semibold uppercase tracking-[.16em]">Fleet report</h2>
+        <p class="mb-4 mt-1 text-sm text-muted">
           Fuel, parts and labour for every vehicle, with totals, plus documents that are overdue or due soon.
         </p>
         <app-export-menu kind="fleet" />
       </section>
 
-      <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-800">
-        <h2 class="font-semibold">Vehicle report</h2>
-        <p class="mb-4 mt-1 text-sm text-neutral-500">Every service, fuel fill and document for one vehicle.</p>
+      <section class="rounded-3xl border border-line bg-card p-7">
+        <h2 class="text-[13px] font-semibold uppercase tracking-[.16em]">Vehicle report</h2>
+        <p class="mb-4 mt-1 text-sm text-muted">Every service, fuel fill and document for one vehicle.</p>
         <select
-          class="mb-3 h-9 w-full max-w-xs rounded-lg border border-neutral-300 bg-white px-2.5 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+          class="mb-3 h-9 w-full max-w-xs rounded-lg border border-line bg-bg px-2.5 text-sm text-text"
           aria-label="Vehicle"
           (change)="pick($any($event.target).value)"
         >

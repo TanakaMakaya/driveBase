@@ -30,31 +30,32 @@ const NEWS: { when: string; title: string; text: string }[] = [
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <div class="mx-auto max-w-3xl space-y-8">
+    <div class="max-w-3xl space-y-8">
       <div>
-        <h1 class="text-2xl font-semibold">Help &amp; feedback</h1>
-        <p class="mt-1 text-sm text-neutral-500">A quick guide, what is new, and a way to tell us what to improve.</p>
+        <div class="text-[13px] font-medium tracking-[.2em] text-muted">SUPPORT</div>
+        <h1 class="mt-2.5 font-display text-5xl leading-none lg:text-7xl">Help &amp; feedback</h1>
+        <p class="mt-3.5 max-w-xl text-lg text-muted">A quick guide, what is new, and a way to tell us what to improve.</p>
       </div>
 
       @if (steps().length) {
-        <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-800">
+        <section class="rounded-3xl border border-line bg-card p-7">
           <div class="flex items-baseline justify-between">
-            <h2 class="font-semibold">Getting started</h2>
-            <span class="text-sm text-neutral-500">{{ doneCount() }} of {{ steps().length }} done</span>
+            <h2 class="text-[13px] font-semibold uppercase tracking-[.16em]">Getting started</h2>
+            <span class="text-sm text-muted">{{ doneCount() }} of {{ steps().length }} done</span>
           </div>
-          <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+          <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
             <div class="h-full rounded-full" style="background:#2E7D5B" [style.width.%]="(doneCount() / steps().length) * 100"></div>
           </div>
           <ul class="mt-4 space-y-2">
             @for (s of steps(); track s.key) {
               <li>
-                <a [routerLink]="s.link" class="flex items-start gap-3 rounded-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-900">
+                <a [routerLink]="s.link" class="flex items-start gap-3 rounded-lg p-2 hover:bg-line/40">
                   <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs"
                     [style.background]="s.done ? '#2E7D5B' : ''" [style.borderColor]="s.done ? '#2E7D5B' : '#a3a3a3'"
                     [style.color]="s.done ? '#fff' : 'transparent'">✓</span>
                   <span class="text-sm">
-                    <span class="font-medium" [class.line-through]="s.done" [class.text-neutral-500]="s.done">{{ s.label }}</span><br />
-                    <span class="text-neutral-500">{{ s.hint }}</span>
+                    <span class="font-medium" [class.line-through]="s.done" [class.text-muted]="s.done">{{ s.label }}</span><br />
+                    <span class="text-muted">{{ s.hint }}</span>
                   </span>
                 </a>
               </li>
@@ -64,43 +65,43 @@ const NEWS: { when: string; title: string; text: string }[] = [
       }
 
       <section>
-        <h2 class="mb-3 font-semibold">How it works</h2>
-        <div class="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+        <h2 class="mb-3 text-[13px] font-semibold uppercase tracking-[.16em]">How it works</h2>
+        <div class="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
           @for (f of faq; track f.q) {
-            <details class="group p-4">
+            <details class="group px-7 py-5">
               <summary class="cursor-pointer list-none text-sm font-medium">{{ f.q }}</summary>
-              <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">{{ f.a }}</p>
+              <p class="mt-2 text-sm text-muted">{{ f.a }}</p>
             </details>
           }
         </div>
       </section>
 
       <section>
-        <h2 class="mb-3 font-semibold">What's new</h2>
+        <h2 class="mb-3 text-[13px] font-semibold uppercase tracking-[.16em]">What's new</h2>
         <ul class="space-y-3">
           @for (n of news; track n.title) {
-            <li class="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-              <div class="text-xs text-neutral-500">{{ n.when }}</div>
+            <li class="rounded-2xl border border-line bg-card p-5">
+              <div class="text-xs text-muted">{{ n.when }}</div>
               <div class="mt-0.5 text-sm font-medium">{{ n.title }}</div>
-              <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{{ n.text }}</p>
+              <p class="mt-1 text-sm text-muted">{{ n.text }}</p>
             </li>
           }
         </ul>
       </section>
 
-      <section class="rounded-xl border border-neutral-200 p-5 dark:border-neutral-800">
-        <h2 class="font-semibold">Send feedback</h2>
-        <p class="mt-1 text-sm text-neutral-500">Found a problem or have an idea? It goes straight to the person building DriveBase.</p>
+      <section class="rounded-3xl border border-line bg-card p-7">
+        <h2 class="text-[13px] font-semibold uppercase tracking-[.16em]">Send feedback</h2>
+        <p class="mt-1 text-sm text-muted">Found a problem or have an idea? It goes straight to the person building DriveBase.</p>
         <form [formGroup]="form" (ngSubmit)="send()" class="mt-4 space-y-3">
           <select formControlName="category" aria-label="Type"
-            class="h-10 w-full max-w-xs rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100">
+            class="h-10 w-full max-w-xs rounded-lg border border-line bg-bg px-3 text-sm text-text">
             <option value="idea">An idea</option>
             <option value="bug">Something is not working</option>
             <option value="other">Something else</option>
           </select>
           <textarea formControlName="message" rows="4" maxlength="3000" placeholder="Tell us what happened or what you would like to see"
-            class="w-full rounded-lg border border-neutral-300 bg-white p-3 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"></textarea>
-          @if (error()) { <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ error() }}</p> }
+            class="w-full rounded-lg border border-line bg-bg p-3 text-sm text-text"></textarea>
+          @if (error()) { <p class="text-sm text-over-fg" role="alert">{{ error() }}</p> }
           @if (sent()) { <p class="text-sm" style="color:#2E7D5B" role="status">Thank you. We got your message.</p> }
           <button type="submit" [disabled]="busy()" class="h-10 rounded-lg px-5 text-sm font-semibold text-white disabled:opacity-60" style="background:#2E7D5B">
             {{ busy() ? 'Sending…' : 'Send feedback' }}

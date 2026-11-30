@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .documents import DocumentViewSet, NotificationsView
+from .feedback import FeedbackView
 from .exports import FleetReportView, VehicleReportView
 from .fleet import DriverViewSet, FuelLogViewSet
 from .uploads import LocalUploadView, PresignView
@@ -19,6 +20,7 @@ router.register("fuel-logs", FuelLogViewSet, basename="fuel-log")
 urlpatterns = [
     path("uploads/presign/", PresignView.as_view(), name="upload-presign"),
     path("uploads/local/<path:key>", LocalUploadView.as_view(), name="upload-local"),
+    path("feedback/", FeedbackView.as_view(), name="feedback"),
     path("notifications/", NotificationsView.as_view(), name="notifications"),
     path("reports/fleet/", FleetReportView.as_view(), name="report-fleet"),
     path("reports/vehicle/<str:pk>/", VehicleReportView.as_view(), name="report-vehicle"),

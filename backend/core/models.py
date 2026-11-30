@@ -37,6 +37,7 @@ class Vehicle(models.Model):
     def __str__(self):
         return self.reg_number
 
+
 class VehiclePhoto(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
@@ -111,6 +112,7 @@ class Attachment(models.Model):
     class Meta:
         ordering = ["created_at"]
         indexes = [models.Index(fields=["organization", "service_record"])]
+
 
 class VehicleDocument(models.Model):
     """A compliance document with an expiry date: licence disc, insurance, etc.
@@ -204,3 +206,23 @@ class FuelLog(models.Model):
     class Meta:
         ordering = ["-date", "-created_at"]
         indexes = [models.Index(fields=["organization", "vehicle", "date"])]
+
+
+class Feedback(models.Model):
+    """Messages sent from the in-app Help & feedback form. Kept so nothing is lost if email fails."""
+
+    class Category(models.TextChoices):
+        IDEA = "idea", "Idea"
+        BUG = "bug", "Problem"
+        OTHER = "other", "Other"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    category = models.CharField(max_length=10, choices=Category.choices, default=Category.OTHER)
+    message = models.TextField(max_length=3000)
+    page = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

@@ -44,7 +44,7 @@ import { Driver, DriverService } from './driver.service';
     @if (modal()) {
       <div class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" (click)="modal.set(false)">
         <form [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()" role="dialog"
-              class="w-full max-w-[480px] rounded-3xl border border-line bg-card p-8 shadow-2xl">
+              class="w-full max-w-120 rounded-3xl border border-line bg-card p-8 shadow-2xl">
           <div class="flex items-start justify-between">
             <h2 class="font-display text-4xl">{{ editing() ? 'Edit driver' : 'Add driver' }}</h2>
             <button type="button" (click)="modal.set(false)" aria-label="Close" class="text-2xl leading-none text-muted">×</button>
