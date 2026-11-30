@@ -8,10 +8,11 @@ import { DocumentFormComponent } from './document-form.component';
 import { SERVICE_TYPES, ServiceRecordService } from './service-record.service';
 import { ServiceFormComponent } from './service-form.component';
 import { VehicleService } from './vehicle.service';
+import { ExportMenuComponent } from '../reports/export-menu.component';
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent],
+  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent, ExportMenuComponent],
   template: `
     @if (!vehicle()) {
       <div class="py-20 text-center text-muted">
@@ -20,6 +21,7 @@ import { VehicleService } from './vehicle.service';
       </div>
     } @else {
       <header class="flex flex-wrap items-end justify-between gap-6">
+        <app-export-menu kind="vehicle" [vehicleId]="vehicle()!.id" [reg]="vehicle()!.reg_number" />
         <div>
           <div class="text-[13px] font-medium tracking-[.2em] text-muted">
             <a routerLink="/vehicles" class="hover:underline">VEHICLES</a> / DETAIL

@@ -76,6 +76,9 @@ def run(today=None, dry_run=False, out=print):
         by_org.setdefault(d.organization, []).append((d, days, bucket))
 
     for org, entries in by_org.items():
+        if not org.reminders_enabled:
+            stats["skipped_orgs"] += 1
+            continue
         sub = Subscription.objects.filter(organization=org).select_related("plan").first()
         if sub is None or not sub.has_feature("reminders"):
             stats["skipped_orgs"] += 1

@@ -1,5 +1,6 @@
+import { setCurrency } from '../shared/currency';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, effect } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from './config';
@@ -13,6 +14,8 @@ export interface Subscription {
 export interface Membership {
   organization_id: string;
   organization_name: string;
+  organization_currency?: string;
+  reminders_enabled?: boolean;
   role: 'owner' | 'manager' | 'driver' | 'viewer';
   subscription: Subscription | null;
 }
@@ -36,6 +39,10 @@ export class AuthService {
   readonly isLoggedIn = computed(() => !!this.user() && !!this.accessToken);
   readonly membership = computed(() => this.user()?.memberships[0] ?? null);
   readonly orgId = computed(() => this.membership()?.organization_id ?? null);
+  private readonly syncCurrency = effect(() => {
+    const c = this.membership()?.organization_currency;
+    if (c) setCurrency(c);
+  });
   readonly orgName = computed(() => this.membership()?.organization_name ?? '');
   readonly fullName = computed(() => {
     const u = this.user();

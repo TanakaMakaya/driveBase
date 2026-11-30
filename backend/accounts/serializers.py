@@ -80,11 +80,13 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 class MembershipSerializer(serializers.ModelSerializer):
     organization_id = serializers.UUIDField(source="organization.id")
     organization_name = serializers.CharField(source="organization.name")
+    organization_currency = serializers.CharField(source="organization.currency")
+    reminders_enabled = serializers.BooleanField(source="organization.reminders_enabled")
     subscription = SubscriptionSerializer(source="organization.subscription", read_only=True)
 
     class Meta:
         model = Membership
-        fields = ["organization_id", "organization_name", "role", "subscription"]
+        fields = ["organization_id", "organization_name", "organization_currency", "reminders_enabled", "role", "subscription"]
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -126,3 +128,16 @@ class InvitationAcceptSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     password = serializers.CharField(write_only=True, required=False, trim_whitespace=False)
+
+
+class OrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Organization
+        fields = ["id", "name", "currency", "reminders_enabled"]
+        read_only_fields = ["id"]
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Company name is required.")
+        return value

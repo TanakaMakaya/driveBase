@@ -11,13 +11,14 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from core.tenancy import IsOrgAdmin, IsOrgMember, get_membership
+from core.tenancy import AdminWritesOnly, IsOrgAdmin, IsOrgMember, get_membership
 
 from .models import Invitation, Membership, User
 from .serializers import (
     InvitationAcceptSerializer,
     InvitationCreateSerializer,
     MeSerializer,
+    OrganizationSerializer,
     SignupSerializer,
     TeamMemberSerializer,
 )
@@ -61,6 +62,17 @@ class MeView(generics.RetrieveAPIView):
         return User.objects.prefetch_related(
             "memberships__organization__subscription__plan"
         ).get(pk=self.request.user.pk)
+
+
+class OrganizationView(generics.RetrieveUpdateAPIView):
+    """Company settings. Any member can read; owners and managers can change."""
+
+    serializer_class = OrganizationSerializer
+    permission_classes = [AdminWritesOnly]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        return get_membership(self.request).organization
 
 
 class TeamView(generics.ListAPIView):

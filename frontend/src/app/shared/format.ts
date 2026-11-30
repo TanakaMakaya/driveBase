@@ -1,6 +1,8 @@
+import { currencySymbol } from './currency';
+
 export function money(value: number | string | null | undefined): string {
   const n = Number(value ?? 0);
-  return 'R ' + n.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(',', '.');
+  return currencySymbol() + ' ' + n.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(',', '.');
 }
 
 export function fmtDate(iso: string | null | undefined): string {

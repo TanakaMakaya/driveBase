@@ -49,6 +49,8 @@ class User(AbstractUser):
 class Organization(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
+    currency = models.CharField(max_length=3, choices=[("ZAR", "Rand (R)"), ("USD", "US dollar ($)")], default="ZAR")
+    reminders_enabled = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
