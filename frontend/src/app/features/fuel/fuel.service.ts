@@ -51,6 +51,10 @@ export class FuelService {
     return firstValueFrom(this.http.post<FuelLog>(`${API_URL}/fuel-logs/`, input));
   }
 
+  update(id: string, patch: Partial<FuelInput>) {
+    return firstValueFrom(this.http.patch<FuelLog>(`${API_URL}/fuel-logs/${id}/`, patch));
+  }
+
   remove(id: string) {
     return firstValueFrom(this.http.delete(`${API_URL}/fuel-logs/${id}/`));
   }

@@ -1,5 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { fmtDate, money } from '../../shared/format';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { VehicleService } from '../vehicles/vehicle.service';
 import { FuelFormComponent } from './fuel-form.component';
@@ -7,7 +9,7 @@ import { FuelLog, FuelService } from './fuel.service';
 
 @Component({
   selector: 'app-fuel',
-  imports: [IconComponent, FuelFormComponent],
+  imports: [IconComponent, FuelFormComponent, ConfirmDialogComponent],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-6">
       <div>
@@ -56,13 +58,21 @@ import { FuelLog, FuelService } from './fuel.service';
             </div>
           </div>
           <div class="whitespace-nowrap text-lg font-medium">{{ money(f.amount) }}</div>
-          <button type="button" (click)="remove(f)" aria-label="Delete this fill" class="px-2 text-xl leading-none text-muted hover:text-over-fg">×</button>
+          <button type="button" (click)="edit(f)" aria-label="Edit fuel fill" title="Edit fuel fill"
+                  class="grid size-10 place-items-center rounded-xl text-muted hover:bg-line/50 hover:text-text"><app-icon name="edit" [size]="18" /></button>
+          <button type="button" (click)="ask(f)" aria-label="Delete fuel fill" title="Delete fuel fill"
+                  class="grid size-10 place-items-center rounded-xl text-muted hover:bg-over-bg hover:text-over-fg"><app-icon name="trash" [size]="18" /></button>
         </div>
       }
     </section>
 
     @if (adding()) {
-      <app-fuel-form [presetVehicle]="vehicleId() || null" (closed)="adding.set(false)" (saved)="onSaved()" />
+      <app-fuel-form [presetVehicle]="vehicleId() || null" [existing]="editingFill()" (closed)="closeForm()" (saved)="onSaved()" />
+    }
+    @if (pending(); as f) {
+      <app-confirm-dialog [title]="'Delete the ' + litres(f) + ' L fill for ' + f.vehicle_reg + '?'"
+        message="It will be removed from the fuel log, efficiency figures and reports."
+        [busy]="deleting()" [error]="deleteError()" (confirmed)="confirmDelete()" (cancelled)="pending.set(null)" />
     }
   `,
 })
@@ -73,6 +83,10 @@ export class FuelPage implements OnInit {
   money = money;
   fmtDate = fmtDate;
   adding = signal(false);
+  editingFill = signal<FuelLog | null>(null);
+  pending = signal<FuelLog | null>(null);
+  deleting = signal(false);
+  deleteError = signal('');
   vehicleId = signal('');
 
   shown = computed(() => {
@@ -94,15 +108,44 @@ export class FuelPage implements OnInit {
     return Number(f.litres).toLocaleString('en-ZA', { maximumFractionDigits: 1 });
   }
 
-  async onSaved() {
+  edit(f: FuelLog) {
+    this.editingFill.set(f);
+    this.adding.set(true);
+  }
+
+  closeForm() {
     this.adding.set(false);
+    this.editingFill.set(null);
+  }
+
+  async onSaved() {
+    this.closeForm();
     await this.svc.load().catch(() => {});
     await this.vehicles.load().catch(() => {}); // odometer may have moved
   }
 
-  async remove(f: FuelLog) {
-    if (!confirm(`Delete the ${this.litres(f)} L fill for ${f.vehicle_reg} on ${fmtDate(f.date)}?`)) return;
-    await this.svc.remove(f.id).catch(() => {});
-    await this.svc.load().catch(() => {});
+  ask(f: FuelLog) {
+    this.deleteError.set('');
+    this.pending.set(f);
+  }
+
+  async confirmDelete() {
+    const f = this.pending();
+    if (!f) return;
+    this.deleting.set(true);
+    try {
+      await this.svc.remove(f.id);
+      this.pending.set(null);
+      await this.svc.load().catch(() => {});
+    } catch (e) {
+      const err = e as HttpErrorResponse;
+      this.deleteError.set(
+        err.status === 403 ? 'Only owners and managers can delete.'
+          : err.status === 0 ? "You're offline. Try again when you're back online."
+          : 'Could not delete. Try again.',
+      );
+    } finally {
+      this.deleting.set(false);
+    }
   }
 }

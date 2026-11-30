@@ -10,13 +10,14 @@ import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
 import { DocumentFormComponent } from './document-form.component';
 import { SERVICE_TYPES, ServiceRecord, ServiceRecordService } from './service-record.service';
 import { VehicleFormComponent } from './vehicle-form.component';
+import { DocumentViewerComponent } from '../documents/document-viewer.component';
 import { ServiceFormComponent } from './service-form.component';
 import { VehicleService } from './vehicle.service';
 import { ExportMenuComponent } from '../reports/export-menu.component';
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent, ExportMenuComponent, VehicleFormComponent, ConfirmDialogComponent],
+  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent, ExportMenuComponent, VehicleFormComponent, ConfirmDialogComponent, DocumentViewerComponent],
   template: `
     @if (!vehicle()) {
       <div class="py-20 text-center text-muted">
@@ -98,7 +99,7 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
                 @if (d.status === 'overdue') { Expired {{ fmtDate(d.expiry_date) }} }
                 @else { Valid to {{ fmtDate(d.expiry_date) }} }
                 @if (d.reference) { · {{ d.reference }} }
-                @if (d.url) { · <a [href]="d.url" target="_blank" rel="noopener" class="font-medium text-moss hover:underline">View scan ↗</a> }
+                @if (d.url) { · <button type="button" (click)="viewing.set(d)" class="font-medium text-moss hover:underline">View scan</button> }
               </div>
             </div>
             <div class="flex items-center gap-4">
@@ -186,6 +187,9 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
         <app-document-form [vehicleId]="vehicle()!.id" [existing]="docEditing()" [takenTypes]="takenTypes()"
                            (closed)="docOpen.set(false)" (saved)="onDocSaved()" />
       }
+      @if (viewing(); as v) {
+        <app-document-viewer [doc]="v" (closed)="viewing.set(null)" (renew)="viewing.set(null); openDoc($event)" />
+      }
       @if (editing()) {
         <app-vehicle-form [existing]="vehicle()" (closed)="editing.set(false)" (saved)="editing.set(false)" />
       }
@@ -213,6 +217,7 @@ export class VehicleDetailPage implements OnInit {
   private router = inject(Router);
   private notify = inject(NotificationService);
   editing = signal(false);
+  viewing = signal<VehicleDoc | null>(null);
   svcEditing = signal<ServiceRecord | null>(null);
   pending = signal<{ kind: 'vehicle' | 'service' | 'doc'; id?: string; label: string } | null>(null);
   deleting = signal(false);

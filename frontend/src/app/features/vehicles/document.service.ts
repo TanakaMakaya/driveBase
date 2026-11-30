@@ -29,6 +29,7 @@ export class DocumentService {
   readonly items = signal<VehicleDoc[]>([]);
   readonly loading = signal(false);
   readonly offline = signal(false);
+  readonly all = signal<VehicleDoc[]>(this.readAllCache());
 
   async loadFor(vehicleId: string) {
     const cacheKey = `db-docs-${vehicleId}`;
@@ -51,6 +52,28 @@ export class DocumentService {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async loadAll() {
+    try {
+      const all: VehicleDoc[] = [];
+      let url: string | null = `${API_URL}/documents/`;
+      while (url) {
+        const page: Page<VehicleDoc> = await firstValueFrom(this.http.get<Page<VehicleDoc>>(url));
+        all.push(...page.results);
+        url = page.next;
+      }
+      this.all.set(all);
+      localStorage.setItem('db-docs-all', JSON.stringify(all));
+      this.offline.set(false);
+    } catch (e) {
+      if ((e as HttpErrorResponse).status === 0) this.offline.set(true);
+      else throw e;
+    }
+  }
+
+  private readAllCache(): VehicleDoc[] {
+    try { return JSON.parse(localStorage.getItem('db-docs-all') ?? '[]'); } catch { return []; }
   }
 
   create(input: DocInput) {

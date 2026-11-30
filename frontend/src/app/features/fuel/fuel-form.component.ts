@@ -7,17 +7,17 @@ import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, UploadService } from '../../core/uploa
 import { money } from '../../shared/format';
 import { DriverService } from '../drivers/driver.service';
 import { VehicleService } from '../vehicles/vehicle.service';
-import { FuelService } from './fuel.service';
+import { FuelLog, FuelService } from './fuel.service';
 
 @Component({
   selector: 'app-fuel-form',
   imports: [ReactiveFormsModule],
   template: `
     <div class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" (click)="closed.emit()">
-      <form [formGroup]="form" (ngSubmit)="submit()" (click)="$event.stopPropagation()" role="dialog" aria-label="Log fuel"
+      <form [formGroup]="form" (ngSubmit)="submit()" (click)="$event.stopPropagation()" role="dialog" [attr.aria-label]="existing() ? 'Edit fuel fill' : 'Log fuel'"
             class="max-h-[92vh] w-full max-w-[640px] overflow-y-auto rounded-3xl border border-line bg-card p-8 shadow-2xl">
         <div class="flex items-start justify-between">
-          <h2 class="font-display text-4xl">Log fuel</h2>
+          <h2 class="font-display text-4xl">{{ existing() ? 'Edit fuel fill' : 'Log fuel' }}</h2>
           <button type="button" (click)="closed.emit()" aria-label="Close" class="text-2xl leading-none text-muted">×</button>
         </div>
 
@@ -91,6 +91,7 @@ export class FuelFormComponent implements OnInit {
   drivers = inject(DriverService);
 
   presetVehicle = input<string | null>(null);
+  existing = input<FuelLog | null>(null);
   saved = output<void>();
   closed = output<void>();
 
@@ -123,6 +124,14 @@ export class FuelFormComponent implements OnInit {
     this.fillDriverFrom(first);
     // picking another truck suggests its assigned driver
     this.form.controls.vehicle.valueChanges.subscribe((id) => this.fillDriverFrom(id));
+    const ex = this.existing();
+    if (ex) {
+      this.form.patchValue({
+        vehicle: ex.vehicle, date: ex.date, odometer: ex.odometer ? String(ex.odometer) : '',
+        litres: ex.litres, amount: ex.amount, station: ex.station,
+      });
+      this.form.patchValue({ driver: ex.driver ?? '' }, { emitEvent: false }); // keep the recorded driver
+    }
   }
 
   private fillDriverFrom(vehicleId: string) {
@@ -159,7 +168,7 @@ export class FuelFormComponent implements OnInit {
     const v = this.form.getRawValue();
     try {
       const file_key = this.file() ? await this.uploads.upload(this.file()!, 'attachments') : undefined;
-      await this.fuel.create({
+      const payload = {
         vehicle: v.vehicle,
         driver: v.driver || null,
         date: v.date,
@@ -168,7 +177,10 @@ export class FuelFormComponent implements OnInit {
         amount: v.amount.replace(',', '.'),
         station: v.station.trim(),
         ...(file_key ? { file_key } : {}),
-      });
+      };
+      const ex = this.existing();
+      if (ex) await this.fuel.update(ex.id, payload);
+      else await this.fuel.create(payload);
       this.saved.emit();
     } catch (e) {
       const err = e as HttpErrorResponse;
