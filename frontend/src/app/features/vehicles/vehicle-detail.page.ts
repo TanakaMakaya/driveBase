@@ -1,18 +1,22 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NotificationService } from '../../core/notification.service';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { fmtDate, money } from '../../shared/format';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { DriverService } from '../drivers/driver.service';
 import { DOC_TYPES, DocumentService, VehicleDoc } from './document.service';
 import { DocumentFormComponent } from './document-form.component';
-import { SERVICE_TYPES, ServiceRecordService } from './service-record.service';
+import { SERVICE_TYPES, ServiceRecord, ServiceRecordService } from './service-record.service';
+import { VehicleFormComponent } from './vehicle-form.component';
 import { ServiceFormComponent } from './service-form.component';
 import { VehicleService } from './vehicle.service';
 import { ExportMenuComponent } from '../reports/export-menu.component';
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent, ExportMenuComponent],
+  imports: [RouterLink, IconComponent, ServiceFormComponent, DocumentFormComponent, ExportMenuComponent, VehicleFormComponent, ConfirmDialogComponent],
   template: `
     @if (!vehicle()) {
       <div class="py-20 text-center text-muted">
@@ -43,8 +47,14 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
             </select>
           </label>
         </div>
-        <button type="button" (click)="adding.set(true)"
-                class="rounded-[14px] bg-moss px-6 py-3.5 text-base font-medium text-white">+ Log service</button>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" (click)="editing.set(true)" aria-label="Edit vehicle" title="Edit vehicle"
+                  class="grid size-[52px] place-items-center rounded-[14px] border border-line text-muted hover:bg-line/40 hover:text-text"><app-icon name="edit" [size]="20" /></button>
+          <button type="button" (click)="ask({ kind: 'vehicle', label: vehicle()!.reg_number })" aria-label="Delete vehicle" title="Delete vehicle"
+                  class="grid size-[52px] place-items-center rounded-[14px] border border-line text-muted hover:bg-over-bg hover:text-over-fg"><app-icon name="trash" [size]="20" /></button>
+          <button type="button" (click)="adding.set(true)"
+                  class="rounded-[14px] bg-moss px-6 py-3.5 text-base font-medium text-white">+ Log service</button>
+        </div>
       </header>
 
       <section class="mt-8 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
@@ -98,6 +108,8 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
                 @default { <span class="whitespace-nowrap text-sm text-muted">Valid</span> }
               }
               <button type="button" (click)="openDoc(d)" class="rounded-xl border border-line px-4 py-2 text-sm font-medium hover:bg-line/40">Renew</button>
+              <button type="button" (click)="ask({ kind: 'doc', id: d.id, label: d.doc_type_label })" aria-label="Delete document" title="Delete document"
+                      class="grid size-10 place-items-center rounded-xl text-muted hover:bg-over-bg hover:text-over-fg"><app-icon name="trash" [size]="18" /></button>
             </div>
           </div>
         }
@@ -153,18 +165,33 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
                 </div>
               }
             </div>
-            <div class="whitespace-nowrap text-lg font-medium">{{ money(r.total_cost) }}</div>
+            <div class="text-right">
+              <div class="whitespace-nowrap text-lg font-medium">{{ money(r.total_cost) }}</div>
+              <div class="mt-1 flex justify-end gap-1">
+                <button type="button" (click)="editService(r)" aria-label="Edit service" title="Edit service"
+                        class="grid size-10 place-items-center rounded-xl text-muted hover:bg-line/50 hover:text-text"><app-icon name="edit" [size]="18" /></button>
+                <button type="button" (click)="ask({ kind: 'service', id: r.id, label: typeLabel(r.service_type) })" aria-label="Delete service" title="Delete service"
+                        class="grid size-10 place-items-center rounded-xl text-muted hover:bg-over-bg hover:text-over-fg"><app-icon name="trash" [size]="18" /></button>
+              </div>
+            </div>
           </div>
         }
       </section>
 
       @if (adding()) {
-        <app-service-form [vehicleId]="vehicle()!.id" [odometer]="vehicle()!.odometer"
-                          (closed)="adding.set(false)" (saved)="onSaved()" />
+        <app-service-form [vehicleId]="vehicle()!.id" [odometer]="vehicle()!.odometer" [existing]="svcEditing()"
+                          (closed)="closeService()" (saved)="onSaved()" />
       }
       @if (docOpen()) {
         <app-document-form [vehicleId]="vehicle()!.id" [existing]="docEditing()" [takenTypes]="takenTypes()"
                            (closed)="docOpen.set(false)" (saved)="onDocSaved()" />
+      }
+      @if (editing()) {
+        <app-vehicle-form [existing]="vehicle()" (closed)="editing.set(false)" (saved)="editing.set(false)" />
+      }
+      @if (pending(); as p) {
+        <app-confirm-dialog [title]="pendingTitle(p)" [message]="pendingText(p)" [busy]="deleting()" [error]="deleteError()"
+                            (confirmed)="confirmDelete()" (cancelled)="pending.set(null)" />
       }
     }
   `,
@@ -183,6 +210,13 @@ export class VehicleDetailPage implements OnInit {
   docOpen = signal(false);
   docEditing = signal<VehicleDoc | null>(null);
   year = signal<number | null>(null);
+  private router = inject(Router);
+  private notify = inject(NotificationService);
+  editing = signal(false);
+  svcEditing = signal<ServiceRecord | null>(null);
+  pending = signal<{ kind: 'vehicle' | 'service' | 'doc'; id?: string; label: string } | null>(null);
+  deleting = signal(false);
+  deleteError = signal('');
   private id = this.route.snapshot.paramMap.get('id') ?? '';
 
   vehicle = computed(() => this.vehicles.items().find((v) => v.id === this.id) ?? null);
@@ -216,6 +250,68 @@ export class VehicleDetailPage implements OnInit {
     return SERVICE_TYPES.find((x) => x.value === t)?.label ?? t;
   }
 
+  editService(r: ServiceRecord) {
+    this.svcEditing.set(r);
+    this.adding.set(true);
+  }
+
+  closeService() {
+    this.adding.set(false);
+    this.svcEditing.set(null);
+  }
+
+  ask(p: { kind: 'vehicle' | 'service' | 'doc'; id?: string; label: string }) {
+    this.deleteError.set('');
+    this.pending.set(p);
+  }
+
+  pendingTitle(p: { kind: string; label: string }) {
+    return p.kind === 'vehicle' ? `Delete ${p.label}?` : p.kind === 'service' ? `Delete this ${p.label.toLowerCase()}?` : `Delete the ${p.label.toLowerCase()}?`;
+  }
+
+  pendingText(p: { kind: string }) {
+    return p.kind === 'vehicle'
+      ? 'The vehicle and its services, fuel fills and documents will be removed from the app, reports and alerts.'
+      : p.kind === 'service'
+        ? 'It will be removed from this vehicle\'s history and from your cost totals.'
+        : 'Its expiry alerts and reminders will stop.';
+  }
+
+  async confirmDelete() {
+    const p = this.pending();
+    if (!p) return;
+    this.deleting.set(true);
+    this.deleteError.set('');
+    try {
+      if (p.kind === 'vehicle') {
+        await this.vehicles.remove(this.id);
+        this.pending.set(null);
+        this.records.loadAll().catch(() => {});
+        this.notify.load().catch(() => {});
+        await this.router.navigateByUrl('/vehicles');
+        return;
+      }
+      if (p.kind === 'service') {
+        await this.records.remove(p.id!);
+        await this.onSaved();
+      } else {
+        await this.docs.remove(p.id!);
+        await this.docs.loadFor(this.id).catch(() => {});
+        this.notify.load().catch(() => {});
+      }
+      this.pending.set(null);
+    } catch (e) {
+      const err = e as HttpErrorResponse;
+      this.deleteError.set(
+        err.status === 403 ? 'Only owners and managers can delete.'
+          : err.status === 0 ? "You're offline. Try again when you're back online."
+          : 'Could not delete. Try again.',
+      );
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
   openDoc(d: VehicleDoc | null) {
     this.docEditing.set(d);
     this.docOpen.set(true);
@@ -228,6 +324,7 @@ export class VehicleDetailPage implements OnInit {
 
   async onSaved() {
     this.adding.set(false);
+    this.svcEditing.set(null);
     await this.records.loadFor(this.id).catch(() => {});
     await this.vehicles.load().catch(() => {}); // odometer may have moved
   }

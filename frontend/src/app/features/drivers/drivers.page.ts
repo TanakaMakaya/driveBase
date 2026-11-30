@@ -1,12 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { Driver, DriverService } from './driver.service';
 
 @Component({
   selector: 'app-drivers',
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [ReactiveFormsModule, IconComponent, ConfirmDialogComponent],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-6">
       <div>
@@ -35,8 +36,10 @@ import { Driver, DriverService } from './driver.service';
               {{ d.phone || 'No phone number' }} · {{ d.vehicle_count }} {{ d.vehicle_count === 1 ? 'truck' : 'trucks' }}
             </div>
           </div>
-          <button type="button" (click)="open(d)" class="rounded-xl border border-line px-4 py-2 text-sm font-medium hover:bg-line/40">Edit</button>
-          <button type="button" (click)="remove(d)" class="rounded-xl px-3 py-2 text-sm text-muted hover:text-over-fg">Remove</button>
+          <button type="button" (click)="open(d)" aria-label="Edit driver" title="Edit driver"
+                  class="grid size-10 place-items-center rounded-xl text-muted hover:bg-line/50 hover:text-text"><app-icon name="edit" [size]="18" /></button>
+          <button type="button" (click)="ask(d)" aria-label="Remove driver" title="Remove driver"
+                  class="grid size-10 place-items-center rounded-xl text-muted hover:bg-over-bg hover:text-over-fg"><app-icon name="trash" [size]="18" /></button>
         </div>
       }
     </section>
@@ -69,6 +72,12 @@ import { Driver, DriverService } from './driver.service';
         </form>
       </div>
     }
+    @if (pending(); as d) {
+      <app-confirm-dialog [title]="'Remove ' + d.name + '?'"
+        message="Their fuel history stays, and any truck they were assigned to becomes unassigned."
+        confirmLabel="Remove" [busy]="removing()" [error]="removeError()"
+        (confirmed)="confirmRemove()" (cancelled)="pending.set(null)" />
+    }
   `,
 })
 export class DriversPage implements OnInit {
@@ -77,6 +86,9 @@ export class DriversPage implements OnInit {
 
   modal = signal(false);
   editing = signal<Driver | null>(null);
+  pending = signal<Driver | null>(null);
+  removing = signal(false);
+  removeError = signal('');
   busy = signal(false);
   error = signal('');
   form = this.fb.nonNullable.group({ name: ['', Validators.required], phone: [''] });
@@ -110,8 +122,27 @@ export class DriversPage implements OnInit {
     }
   }
 
-  async remove(d: Driver) {
-    if (!confirm(`Remove ${d.name}? Their fuel history stays, and any truck they were assigned to becomes unassigned.`)) return;
-    await this.svc.remove(d.id).catch(() => {});
+  ask(d: Driver) {
+    this.removeError.set('');
+    this.pending.set(d);
+  }
+
+  async confirmRemove() {
+    const d = this.pending();
+    if (!d) return;
+    this.removing.set(true);
+    try {
+      await this.svc.remove(d.id);
+      this.pending.set(null);
+    } catch (e) {
+      const err = e as HttpErrorResponse;
+      this.removeError.set(
+        err.status === 403 ? 'Only owners and managers can remove drivers.'
+          : err.status === 0 ? "You're offline. Try again when you're back online."
+          : 'Could not remove. Try again.',
+      );
+    } finally {
+      this.removing.set(false);
+    }
   }
 }

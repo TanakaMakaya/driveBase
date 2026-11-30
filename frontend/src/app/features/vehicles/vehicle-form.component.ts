@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, inject, output, signal } from '@angular/core';
+import { Component, HostListener, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { VehicleService } from './vehicle.service';
+import { Vehicle, VehicleService } from './vehicle.service';
 
 @Component({
   selector: 'app-vehicle-form',
@@ -9,10 +9,10 @@ import { VehicleService } from './vehicle.service';
   template: `
     <div class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" (click)="closed.emit()">
       <form [formGroup]="form" (ngSubmit)="submit()" (click)="$event.stopPropagation()"
-            role="dialog" aria-label="Add vehicle"
+            role="dialog" [attr.aria-label]="existing() ? 'Edit vehicle' : 'Add vehicle'"
             class="max-h-[92vh] w-full max-w-[640px] overflow-y-auto rounded-3xl border border-line bg-card p-8 shadow-2xl">
         <div class="flex items-start justify-between">
-          <h2 class="font-display text-4xl">Add vehicle</h2>
+          <h2 class="font-display text-4xl">{{ existing() ? 'Edit vehicle' : 'Add vehicle' }}</h2>
           <button type="button" (click)="closed.emit()" aria-label="Close" class="text-2xl leading-none text-muted">×</button>
         </div>
 
@@ -66,10 +66,11 @@ import { VehicleService } from './vehicle.service';
     </div>
   `,
 })
-export class VehicleFormComponent {
+export class VehicleFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private vehicles = inject(VehicleService);
 
+  existing = input<Vehicle | null>(null);
   saved = output<void>();
   closed = output<void>();
 
@@ -87,6 +88,16 @@ export class VehicleFormComponent {
     vin: [''],
   });
 
+  ngOnInit() {
+    const v = this.existing();
+    if (v) {
+      this.form.patchValue({
+        reg_number: v.reg_number, name: v.name, year: v.year ? String(v.year) : '',
+        make: v.make, model: v.model, odometer: String(v.odometer), vin: v.vin,
+      });
+    }
+  }
+
   fe(f: string) { return this.serverErrors()[f]?.[0] ?? ''; }
 
   @HostListener('document:keydown.escape')
@@ -99,7 +110,7 @@ export class VehicleFormComponent {
     this.serverErrors.set({});
     const v = this.form.getRawValue();
     try {
-      await this.vehicles.create({
+      const payload = {
         reg_number: v.reg_number.trim().toUpperCase(),
         name: v.name.trim(),
         year: v.year ? Number(v.year) : null,
@@ -107,7 +118,10 @@ export class VehicleFormComponent {
         model: v.model.trim(),
         odometer: v.odometer ? Number(v.odometer) : 0,
         vin: v.vin.trim().toUpperCase(),
-      });
+      };
+      const ex = this.existing();
+      if (ex) await this.vehicles.update(ex.id, payload);
+      else await this.vehicles.create(payload);
       this.saved.emit();
     } catch (e) {
       const err = e as HttpErrorResponse;

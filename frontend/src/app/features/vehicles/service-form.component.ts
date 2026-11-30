@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, HostListener, inject, input, output, signal } from '@angular/core';
+import { Component, HostListener, inject, input, OnInit, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { startWith } from 'rxjs';
 import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, UploadService } from '../../core/upload.service';
 import { money } from '../../shared/format';
-import { SERVICE_TYPES, ServiceRecordService } from './service-record.service';
+import { SERVICE_TYPES, ServiceRecord, ServiceRecordService } from './service-record.service';
 
 type Kind = 'receipt' | 'invoice';
 
@@ -15,10 +15,10 @@ type Kind = 'receipt' | 'invoice';
   template: `
     <div class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" (click)="closed.emit()">
       <form [formGroup]="form" (ngSubmit)="submit()" (click)="$event.stopPropagation()"
-            role="dialog" aria-label="Log a service"
+            role="dialog" [attr.aria-label]="existing() ? 'Edit service' : 'Log a service'"
             class="max-h-[92vh] w-full max-w-[680px] overflow-y-auto rounded-3xl border border-line bg-card p-8 shadow-2xl">
         <div class="flex items-start justify-between">
-          <h2 class="font-display text-4xl">Log a service</h2>
+          <h2 class="font-display text-4xl">{{ existing() ? 'Edit service' : 'Log a service' }}</h2>
           <button type="button" (click)="closed.emit()" aria-label="Close" class="text-2xl leading-none text-muted">×</button>
         </div>
 
@@ -90,13 +90,14 @@ type Kind = 'receipt' | 'invoice';
     </div>
   `,
 })
-export class ServiceFormComponent {
+export class ServiceFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private records = inject(ServiceRecordService);
   private uploads = inject(UploadService);
 
   vehicleId = input.required<string>();
   odometer = input(0);
+  existing = input<ServiceRecord | null>(null);
   saved = output<void>();
   closed = output<void>();
 
@@ -122,6 +123,16 @@ export class ServiceFormComponent {
   private values = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
     initialValue: this.form.getRawValue(),
   });
+
+  ngOnInit() {
+    const r = this.existing();
+    if (r) {
+      this.form.patchValue({
+        date: r.date, odometer: r.odometer ? String(r.odometer) : '', service_type: r.service_type,
+        description: r.description, supplier: r.supplier, parts_cost: r.parts_cost, labour_cost: r.labour_cost,
+      });
+    }
+  }
 
   total() {
     const v = this.values();
@@ -150,7 +161,7 @@ export class ServiceFormComponent {
     const v = this.form.getRawValue();
     let recordId: string;
     try {
-      const rec = await this.records.create({
+      const payload = {
         vehicle: this.vehicleId(),
         date: v.date,
         odometer: v.odometer ? Number(v.odometer) : null,
@@ -159,7 +170,9 @@ export class ServiceFormComponent {
         supplier: v.supplier.trim(),
         parts_cost: v.parts_cost.replace(',', '.'),
         labour_cost: v.labour_cost.replace(',', '.'),
-      });
+      };
+      const ex = this.existing();
+      const rec = ex ? await this.records.update(ex.id, payload) : await this.records.create(payload);
       recordId = rec.id;
       this.recordSaved.set(true);
     } catch (e) {

@@ -73,6 +73,14 @@ export class ServiceRecordService {
     return firstValueFrom(this.http.post<ServiceRecord>(`${API_URL}/service-records/`, input));
   }
 
+  update(id: string, input: Partial<ServiceInput>) {
+    return firstValueFrom(this.http.patch<ServiceRecord>(`${API_URL}/service-records/${id}/`, input));
+  }
+
+  remove(id: string) {
+    return firstValueFrom(this.http.delete(`${API_URL}/service-records/${id}/`));
+  }
+
   addAttachment(serviceRecord: string, kind: 'receipt' | 'invoice', fileKey: string) {
     return firstValueFrom(
       this.http.post(`${API_URL}/attachments/`, { service_record: serviceRecord, kind, file_key: fileKey }),

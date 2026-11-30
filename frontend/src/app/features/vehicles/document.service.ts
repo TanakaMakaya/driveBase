@@ -60,4 +60,8 @@ export class DocumentService {
   update(id: string, patch: Partial<DocInput>) {
     return firstValueFrom(this.http.patch<VehicleDoc>(`${API_URL}/documents/${id}/`, patch));
   }
+
+  remove(id: string) {
+    return firstValueFrom(this.http.delete(`${API_URL}/documents/${id}/`));
+  }
 }

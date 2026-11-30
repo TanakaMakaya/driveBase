@@ -67,6 +67,11 @@ export class VehicleService {
     return v;
   }
 
+  async remove(id: string) {
+    await firstValueFrom(this.http.delete(`${API_URL}/vehicles/${id}/`));
+    this.store(this.items().filter((x) => x.id !== id));
+  }
+
   private store(list: Vehicle[]) {
     this.items.set(list);
     localStorage.setItem(CACHE, JSON.stringify(list));
