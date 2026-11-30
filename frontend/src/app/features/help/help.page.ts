@@ -9,20 +9,29 @@ interface Step { key: string; label: string; hint: string; link: string; done: b
 
 const FAQ: { q: string; a: string }[] = [
   { q: 'How do I add a vehicle?', a: 'Go to Vehicles and choose Add vehicle. Enter the registration number, and optionally a name, make, model and year. Your plan sets how many vehicles you can add.' },
-  { q: 'How do document reminders work?', a: 'Add a licence disc, insurance, roadworthy or operating licence with its expiry date on the vehicle page. DriveBase shows what is due soon or overdue on the dashboard and the bell, and emails owners and managers a daily digest at 30, 14, 7 and 1 day before, on the day, and weekly while overdue. You can switch emails off in Settings.' },
-  { q: 'How do I renew a document?', a: 'Open the vehicle, find the document and update its expiry date. The reminders start again for the new date.' },
+  { q: 'How do I log a service or a fuel fill?', a: 'Services and Fuel log each have a button at the top right. On a vehicle page you can also log a service for that truck. Include the odometer reading, because it keeps the vehicle\'s kilometres up to date and powers the L/100 km figure.' },
+  { q: 'How do I edit or delete something?', a: 'Use the pencil to edit and the bin to delete, on vehicles, services, fuel fills, documents and drivers. Deleted items drop out of totals, reports and alerts straight away. Only owners and managers can delete. Deleting a vehicle also removes its services, fuel fills and documents from the app and reports.' },
+  { q: 'How do document reminders work?', a: 'Add a licence disc, insurance, roadworthy or operating licence with its expiry date. DriveBase shows what is due soon or overdue on the dashboard and the bell, and emails owners and managers a daily digest at 30, 14, 7 and 1 day before, on the day, and weekly while overdue. You can switch the emails off in Settings.' },
+  { q: 'How do I view or renew a document?', a: 'Open the Document vault and click a document\'s name or View scan. A side panel shows the details and the photo or PDF, with Download and Open in new tab. Choose Renew to enter the new expiry date or attach a fresh scan. The reminders restart for the new date.' },
   { q: 'How is fuel efficiency (L/100 km) worked out?', a: 'From fuel fills that include the odometer reading. The first fill only marks the starting point. After that, the litres filled divided by the distance driven, times 100. Always enter the odometer for a reliable figure.' },
-  { q: 'How do I get a report for my accountant or the boss?', a: 'Open Reports, choose the fleet or a single vehicle, pick the year and choose PDF or Excel. Excel reports have live totals your accountant can work with. Exports are on the Fleet plan and above.' },
-  { q: 'Can drivers log in?', a: 'Not yet. Managers record fuel fills and services in the dashboard. Drivers are kept as a simple list with a name and phone number.' },
-  { q: 'Does it work without internet?', a: 'You can open pages you have already visited and read your data offline. Saving new records needs a connection for now.' },
-  { q: 'How do I change the currency or company name?', a: 'Settings. Switching currency changes how amounts are shown and printed. It does not convert existing amounts.' },
+  { q: 'How do I get a report for my accountant or the boss?', a: 'Open Reports, choose the fleet or a single vehicle, pick the year and choose PDF or Excel. Excel reports have live totals your accountant can work with. Reports use your company currency. Exports are on the Fleet plan and above.' },
+  { q: 'Can drivers log in?', a: 'Not yet. Managers record fuel fills and services in the dashboard. Drivers are kept as a simple list with a name and phone number, and you can assign each one to a truck.' },
+  { q: 'Does it work without internet?', a: 'You can open pages you have already visited and read your data offline. Saving, editing and deleting need a connection for now.' },
+  { q: 'Can I use it on my phone?', a: 'Yes. On a phone or tablet, tap the menu button at the top left to open the navigation. You can also add DriveBase to your home screen from your browser.' },
+  { q: 'How do I change the currency or company name?', a: 'Settings. Switching currency changes how amounts are shown and printed everywhere, including reports. It does not convert existing amounts.' },
+  { q: 'What happens when my trial ends?', a: 'You keep full access to read and download your data. Adding new records pauses until a plan is chosen.' },
 ];
 
 const NEWS: { when: string; title: string; text: string }[] = [
-  { when: 'November 2026', title: 'PDF and Excel reports', text: 'Download running costs and document status for the whole fleet or one vehicle, by year.' },
-  { when: 'November 2026', title: 'Settings', text: 'Company name, Rand or US dollar, and a switch for reminder emails.' },
+  { when: 'November 2026', title: 'Document preview panel', text: 'Open any document from the vault or a vehicle page to see its details and scan side by side, without leaving the page.' },
+  { when: 'November 2026', title: 'Services page and Document vault', text: 'See every service and every document across the fleet, with filters, totals and status counts. Log, edit and renew from the same page.' },
+  { when: 'November 2026', title: 'Edit and delete everywhere', text: 'Pencil and bin icons on vehicles, services, fuel fills, documents and drivers, each with a clear confirmation.' },
+  { when: 'November 2026', title: 'Works on your phone', text: 'A menu button on small screens opens the full navigation.' },
+  { when: 'November 2026', title: 'Welcome in the bell', text: 'New accounts get a Welcome notice in the notification bell that points to this guide, and it clears once the first vehicle is added.' },
+  { when: 'November 2026', title: 'PDF and Excel reports', text: 'Download running costs and document status for the whole fleet or one vehicle, by year, in your company currency.' },
+  { when: 'November 2026', title: 'Settings and currency', text: 'Company name, Rand or US dollar across the whole app, and a switch for reminder emails.' },
   { when: 'November 2026', title: 'Fuel log and drivers', text: 'Record fills with odometer and receipt, and see L/100 km and running cost per vehicle on the dashboard.' },
-  { when: 'November 2026', title: 'Document vault and reminders', text: 'Licence disc, insurance and roadworthy with expiry dates, a notification bell and daily email reminders.' },
+  { when: 'November 2026', title: 'Document reminders', text: 'Licence disc, insurance and roadworthy with expiry dates, a notification bell and daily email reminders.' },
 ];
 
 @Component({
@@ -133,8 +142,8 @@ export class HelpPage implements OnInit {
     const defs: Omit<Step, 'done'>[] = [
       { key: 'vehicles', label: 'Add your first vehicle', hint: 'Start with one truck or car.', link: '/vehicles' },
       { key: 'drivers', label: 'Add a driver', hint: 'Name and phone number is enough.', link: '/drivers' },
-      { key: 'service-records', label: 'Record a service', hint: 'Log parts and labour on a vehicle.', link: '/vehicles' },
-      { key: 'documents', label: 'Add a document with an expiry date', hint: 'Licence disc, insurance or roadworthy.', link: '/vehicles' },
+      { key: 'service-records', label: 'Record a service', hint: 'Log parts and labour for a vehicle.', link: '/services' },
+      { key: 'documents', label: 'Add a document with an expiry date', hint: 'Licence disc, insurance or roadworthy.', link: '/documents' },
       { key: 'fuel-logs', label: 'Log a fuel fill', hint: 'Include the odometer to see L/100 km.', link: '/fuel' },
     ];
     try {
