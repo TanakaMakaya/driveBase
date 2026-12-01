@@ -4,14 +4,17 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { AuthLayoutComponent } from './auth-layout.component';
+import { GoogleSigninComponent } from './google-signin.component';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, GoogleSigninComponent],
   template: `
     <app-auth-layout>
       <h1 class="font-display text-5xl">Create your account</h1>
       <p class="mt-2 text-muted">14 days free. No card needed.</p>
+
+      <app-google-signin [lead]="true" />
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="mt-8 flex flex-col gap-4">
         <label class="flex flex-col gap-2">

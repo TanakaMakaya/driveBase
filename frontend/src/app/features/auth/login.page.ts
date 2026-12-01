@@ -4,10 +4,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { AuthLayoutComponent } from './auth-layout.component';
+import { GoogleSigninComponent } from './google-signin.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, GoogleSigninComponent],
   template: `
     <app-auth-layout>
       <h1 class="font-display text-5xl">Welcome back</h1>
@@ -23,6 +24,7 @@ import { AuthLayoutComponent } from './auth-layout.component';
           <span class="text-xs font-medium tracking-[.14em] text-muted">PASSWORD</span>
           <input type="password" formControlName="password" autocomplete="current-password"
                  class="min-h-12 rounded-[14px] border border-line bg-card px-3.5 text-base" />
+          <a routerLink="/forgot-password" class="self-end text-sm text-muted underline-offset-2 hover:text-moss hover:underline">Forgot password?</a>
         </label>
 
         @if (error()) {
@@ -34,6 +36,8 @@ import { AuthLayoutComponent } from './auth-layout.component';
           {{ busy() ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
+
+      <app-google-signin />
 
       <p class="mt-8 text-sm text-muted">
         New to DriveBase? <a routerLink="/register" class="font-medium text-moss underline-offset-2 hover:underline">Create a company account</a>

@@ -23,6 +23,10 @@ export interface Me {
   id: string; email: string; first_name: string; last_name: string;
   email_verified: boolean; memberships: Membership[];
 }
+export interface GoogleResult {
+  needs_company?: boolean; email?: string; first_name?: string; last_name?: string;
+  user?: Me; access?: string; refresh?: string;
+}
 export interface SignupPayload {
   first_name: string; last_name: string; email: string; company_name: string;
   password: string; password_confirm: string; accept_terms: boolean;
@@ -80,6 +84,27 @@ export class AuthService {
     );
     this.saveTokens(r.access, r.refresh);
     this.setMe(r.user);
+  }
+
+  /** Google sign-in. A new Google user first gets needs_company, then calls again with a company name. */
+  async googleSignIn(credential: string, extra?: { company_name: string; accept_terms: boolean }): Promise<GoogleResult> {
+    const r = await firstValueFrom(
+      this.http.post<GoogleResult>(`${API_URL}/auth/google/`, { credential, ...extra }),
+    );
+    if (r.access && r.refresh && r.user) {
+      this.clearLocalData();
+      this.saveTokens(r.access, r.refresh);
+      this.setMe(r.user);
+    }
+    return r;
+  }
+
+  async forgotPassword(email: string) {
+    await firstValueFrom(this.http.post(`${API_URL}/auth/password-reset/`, { email }));
+  }
+
+  async resetPassword(p: { uid: string; token: string; password: string; password_confirm: string }) {
+    await firstValueFrom(this.http.post(`${API_URL}/auth/password-reset/confirm/`, p));
   }
 
   async loadMe() {

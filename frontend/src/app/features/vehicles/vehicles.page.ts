@@ -48,7 +48,13 @@ import { RouterLink } from '@angular/router';
       } @else {
         @for (v of filtered(); track v.id) {
                  <a [routerLink]="['/vehicles', v.id]" class="flex items-center gap-5 border-b border-line px-8 py-5 last:border-b-0 hover:bg-line/30">
-            <div class="grid size-12 shrink-0 place-items-center rounded-full bg-line/60 text-muted"><app-icon name="veh" /></div>
+            <div class="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-line/60 text-muted">
+              <app-icon name="veh" />
+              @if (v.primary_photo_url) {
+                <img [src]="v.primary_photo_url" alt="" loading="lazy" (error)="$any($event.target).remove()"
+                     class="absolute inset-0 size-full object-cover" />
+              }
+            </div>
             <div class="min-w-0 flex-1">
               <div class="font-mono text-lg font-medium">{{ v.reg_number }}</div>
               <div class="mt-0.5 truncate text-sm text-muted">{{ label(v) }}</div>
