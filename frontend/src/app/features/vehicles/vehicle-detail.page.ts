@@ -135,8 +135,10 @@ import { ExportMenuComponent } from '../reports/export-menu.component';
 
         @if (!shown().length) {
           <div class="p-12 text-center">
-            <div class="font-display text-3xl">{{ records.loading() ? 'Loading…' : 'No services logged' }}</div>
-            @if (!records.loading()) {
+            @if (records.loading()) {
+              <div class="grid place-items-center"><app-loader [size]="88" label="Loading services" /></div>
+            } @else {
+              <div class="font-display text-3xl">No services logged</div>
               <p class="mt-2 text-muted">Log the first service to start the cost history.</p>
             }
           </div>

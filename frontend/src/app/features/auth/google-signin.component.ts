@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { GOOGLE_CLIENT_ID } from '../../core/config';
+import { WelcomeOverlayComponent, welcomePause } from '../../shared/ui/welcome-overlay.component';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 declare const google: any;
@@ -15,7 +16,7 @@ declare const google: any;
  */
 @Component({
   selector: 'app-google-signin',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, WelcomeOverlayComponent],
   template: `
     @if (enabled && available()) {
       <div class="mt-6">
@@ -72,6 +73,8 @@ declare const google: any;
         </form>
       </div>
     }
+
+    @if (welcome()) { <app-welcome-overlay [title]="welcome()" subtitle="Opening your dashboard…" /> }
   `,
 })
 export class GoogleSigninComponent implements OnInit {
@@ -86,6 +89,7 @@ export class GoogleSigninComponent implements OnInit {
   available = signal(true);
   busy = signal(false);
   error = signal('');
+  welcome = signal('');
   pending = signal<{ email: string; first_name: string } | null>(null);
 
   private ready = signal(false);
@@ -145,6 +149,9 @@ export class GoogleSigninComponent implements OnInit {
       if (r.needs_company) {
         this.pending.set({ email: r.email ?? '', first_name: r.first_name ?? '' });
       } else {
+        const first = r.user?.first_name;
+        this.welcome.set(first ? `Welcome back, ${first}` : 'Welcome back');
+        await welcomePause();
         await this.router.navigateByUrl('/dashboard');
       }
     } catch (e) {
@@ -160,6 +167,8 @@ export class GoogleSigninComponent implements OnInit {
       const v = this.form.getRawValue();
       await this.auth.googleSignIn(this.credential, { company_name: v.company_name.trim(), accept_terms: v.accept_terms });
       this.pending.set(null);
+      this.welcome.set('Welcome to DriveBase');
+      await welcomePause();
       await this.router.navigateByUrl('/dashboard');
     } catch (e) {
       this.error.set(this.message(e));

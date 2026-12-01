@@ -1,13 +1,14 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 import { VehicleFormComponent } from './vehicle-form.component';
 import { Vehicle, VehicleService } from './vehicle.service';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-vehicles',
-  imports: [IconComponent, VehicleFormComponent, RouterLink],
+  imports: [IconComponent, VehicleFormComponent, RouterLink, LoaderComponent],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-6">
       <div>
@@ -36,7 +37,7 @@ import { RouterLink } from '@angular/router';
 
     <section class="mt-6 overflow-hidden rounded-3xl border border-line bg-card">
       @if (svc.loading() && !svc.items().length) {
-        <div class="p-10 text-center text-muted">Loading vehicles…</div>
+        <div class="grid place-items-center p-14"><app-loader [size]="104" label="Loading vehicles" /></div>
       } @else if (!svc.items().length) {
         <div class="p-14 text-center">
           <div class="font-display text-4xl">No vehicles yet</div>

@@ -5,8 +5,10 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { NotificationService } from '../core/notification.service';
+import { PwaInstallService } from '../core/pwa-install.service';
 import { ThemeMode, ThemeService } from '../core/theme.service';
 import { IconComponent } from '../shared/ui/icon.component';
+import { InstallBannerComponent } from './install-banner.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
 
 interface NavItem { label: string; icon: string; link: string; }
@@ -14,7 +16,7 @@ interface NavGroup { title: string; items: NavItem[]; }
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgTemplateOutlet, IconComponent, NotificationsPanelComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgTemplateOutlet, IconComponent, NotificationsPanelComponent, InstallBannerComponent],
   template: `
     <!-- sidebar content, used by the desktop sidebar and the mobile drawer -->
     <ng-template #navBody>
@@ -73,6 +75,9 @@ interface NavGroup { title: string; items: NavItem[]; }
                   }
                 </div>
               </div>
+              @if (pwa.mode() === 'prompt') {
+                <button type="button" (click)="installApp()" class="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-white/5">Install app <app-icon name="install" [size]="16" /></button>
+              }
               <a routerLink="/help" (click)="menuOpen.set(false)" class="flex items-center justify-between px-4 py-2.5 hover:bg-white/5">Help &amp; feedback <app-icon name="help" [size]="16" /></a>
               <button type="button" (click)="logout()" class="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-white/5">Log out <app-icon name="logout" [size]="16" /></button>
             </div>
@@ -151,12 +156,14 @@ interface NavGroup { title: string; items: NavItem[]; }
       </main>
     </div>
     <app-notifications-panel />
+    <app-install-banner />
   `,
 })
 export class ShellComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   theme = inject(ThemeService);
   notify = inject(NotificationService);
+  pwa = inject(PwaInstallService);
   menuOpen = signal(false);
   drawerOpen = signal(false);
 
@@ -191,6 +198,11 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   closeMenu() { this.menuOpen.set(false); this.drawerOpen.set(false); }
+
+  installApp() {
+    this.menuOpen.set(false);
+    this.pwa.install();
+  }
 
   logout() {
     this.menuOpen.set(false);

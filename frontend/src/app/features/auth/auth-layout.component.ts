@@ -16,7 +16,7 @@ import { Component } from '@angular/core';
         <div class="w-full max-w-[400px]">
           <img src="brand/logo-compact-light.png" alt="DriveBase" class="mb-10 w-[180px] dark:hidden lg:hidden" />
           <img src="brand/logo-compact-dark.png" alt="DriveBase" class="mb-10 hidden w-[180px] dark:block dark:lg:hidden" />
-          <ng-content />
+          <div class="auth-stagger"><ng-content /></div>
         </div>
       </section>
     </div>

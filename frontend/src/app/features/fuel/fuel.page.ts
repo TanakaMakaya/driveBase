@@ -3,13 +3,14 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { fmtDate, money } from '../../shared/format';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { LoaderComponent } from '../../shared/ui/loader.component';
 import { VehicleService } from '../vehicles/vehicle.service';
 import { FuelFormComponent } from './fuel-form.component';
 import { FuelLog, FuelService } from './fuel.service';
 
 @Component({
   selector: 'app-fuel',
-  imports: [IconComponent, FuelFormComponent, ConfirmDialogComponent],
+  imports: [IconComponent, FuelFormComponent, ConfirmDialogComponent, LoaderComponent],
   template: `
     <header class="flex flex-wrap items-end justify-between gap-6">
       <div>
@@ -38,8 +39,12 @@ import { FuelLog, FuelService } from './fuel.service';
     <section class="mt-6 overflow-hidden rounded-3xl border border-line bg-card">
       @if (!shown().length) {
         <div class="p-14 text-center">
-          <div class="font-display text-4xl">{{ svc.loading() ? 'Loading…' : 'No fuel logged' }}</div>
-          @if (!svc.loading()) { <p class="mx-auto mt-3 max-w-sm text-muted">Log each fill to see what every truck costs to run.</p> }
+          @if (svc.loading()) {
+            <div class="grid place-items-center"><app-loader [size]="104" label="Loading fuel log" /></div>
+          } @else {
+            <div class="font-display text-4xl">No fuel logged</div>
+            <p class="mx-auto mt-3 max-w-sm text-muted">Log each fill to see what every truck costs to run.</p>
+          }
         </div>
       }
       @for (f of shown(); track f.id) {

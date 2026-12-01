@@ -4,11 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { AuthLayoutComponent } from './auth-layout.component';
+import { WelcomeOverlayComponent, welcomePause } from '../../shared/ui/welcome-overlay.component';
 import { GoogleSigninComponent } from './google-signin.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, GoogleSigninComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayoutComponent, GoogleSigninComponent, WelcomeOverlayComponent],
   template: `
     <app-auth-layout>
       <h1 class="font-display text-5xl">Welcome back</h1>
@@ -43,6 +44,8 @@ import { GoogleSigninComponent } from './google-signin.component';
         New to DriveBase? <a routerLink="/register" class="font-medium text-moss underline-offset-2 hover:underline">Create a company account</a>
       </p>
     </app-auth-layout>
+
+    @if (welcome()) { <app-welcome-overlay [title]="welcome()" subtitle="Opening your dashboard…" /> }
   `,
 })
 export class LoginPage {
@@ -52,6 +55,7 @@ export class LoginPage {
 
   busy = signal(false);
   error = signal('');
+  welcome = signal('');
   form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
@@ -64,6 +68,9 @@ export class LoginPage {
     try {
       const { email, password } = this.form.getRawValue();
       await this.auth.login(email.trim().toLowerCase(), password);
+      const first = this.auth.user()?.first_name;
+      this.welcome.set(first ? `Welcome back, ${first}` : 'Welcome back');
+      await welcomePause();
       await this.router.navigateByUrl('/dashboard');
     } catch (e) {
       const err = e as HttpErrorResponse;
