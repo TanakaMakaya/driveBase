@@ -86,6 +86,10 @@ DATABASES = {
     )
 }
 
+# Neon's pooled connection (pgbouncer) does not support server-side cursors.
+if DATABASES["default"]["ENGINE"].endswith("postgresql"):
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -127,7 +131,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "300/min", "auth": "10/min", "export": "20/min", "feedback": "5/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "30/min", "user": "300/min", "auth": "10/min", "export": "20/min", "feedback": "5/min", "password_reset": "5/min"},
 }
 
 SIMPLE_JWT = {
@@ -157,7 +161,14 @@ DOWNLOAD_URL_TTL = 3600  # seconds a presigned view link stays valid
 TRIAL_DAYS = int(os.getenv("TRIAL_DAYS", "14"))
 TRIAL_PLAN_CODE = os.getenv("TRIAL_PLAN_CODE", "fleet")  # trials get this plan's features
 
-EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+# With a Resend key, send through its HTTPS API (SMTP is blocked on some hosts).
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "core.email_backend.ResendEmailBackend" if RESEND_API_KEY else "django.core.mail.backends.console.EmailBackend",
+)
+PASSWORD_RESET_TIMEOUT = int(os.getenv("PASSWORD_RESET_TIMEOUT", "3600"))  # reset links last 1 hour
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "DriveBase <no-reply@drivebase.local>")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:4200")
 FEEDBACK_TO_EMAIL = os.getenv("FEEDBACK_TO_EMAIL", "")
@@ -170,5 +181,7 @@ EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]  # Railway's health check calls over plain http
+    SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "0"))  # raise to 31536000 once everything works
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
