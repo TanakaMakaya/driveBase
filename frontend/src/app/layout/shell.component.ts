@@ -7,6 +7,10 @@ import { AuthService } from '../core/auth.service';
 import { NotificationService } from '../core/notification.service';
 import { PwaInstallService } from '../core/pwa-install.service';
 import { ThemeMode, ThemeService } from '../core/theme.service';
+import { DriverService } from '../features/drivers/driver.service';
+import { FuelService } from '../features/fuel/fuel.service';
+import { TripService } from '../features/trips/trip.service';
+import { VehicleService } from '../features/vehicles/vehicle.service';
 import { IconComponent } from '../shared/ui/icon.component';
 import { InstallBannerComponent } from './install-banner.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
@@ -164,6 +168,10 @@ export class ShellComponent implements OnInit, OnDestroy {
   theme = inject(ThemeService);
   notify = inject(NotificationService);
   pwa = inject(PwaInstallService);
+  private vehicles = inject(VehicleService);
+  private drivers = inject(DriverService);
+  private fuel = inject(FuelService);
+  private trips = inject(TripService);
   menuOpen = signal(false);
   drawerOpen = signal(false);
 
@@ -195,7 +203,15 @@ export class ShellComponent implements OnInit, OnDestroy {
       .subscribe(() => { this.drawerOpen.set(false); this.menuOpen.set(false); });
   }
 
-  ngOnInit() { this.notify.start(); }
+  ngOnInit() {
+    this.notify.start();
+    // warm the core lists in the background once the first screen has had its turn,
+    // so Trips, Fuel and Drivers open with data already there. Documents and history stay on demand.
+    setTimeout(() => {
+      const warm: { loaded(): boolean; load(): Promise<unknown> }[] = [this.vehicles, this.drivers, this.fuel, this.trips];
+      for (const s of warm) if (!s.loaded()) s.load().catch(() => {});
+    }, 1200);
+  }
   ngOnDestroy() { this.notify.stop(); }
 
   @HostListener('document:keydown.escape')
