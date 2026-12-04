@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
-from .models import Driver, FuelLog, Vehicle
+from .models import Driver, FuelLog, Trip, Vehicle
 from .serializers import StoredFileMixin, _org
 from .tenancy import OrgScopedViewSet, get_membership
 
@@ -120,6 +120,115 @@ class FuelLogViewSet(OrgScopedViewSet):
         if log.odometer and log.odometer > vehicle.odometer:
             vehicle.odometer = log.odometer
             vehicle.save(update_fields=["odometer"])
+
+    def perform_destroy(self, instance):
+        instance.is_deleted = True
+        instance.save(update_fields=["is_deleted"])
+
+
+class TripSerializer(serializers.ModelSerializer):
+    vehicle_reg = serializers.CharField(source="vehicle.reg_number", read_only=True)
+    driver_name = serializers.CharField(source="driver.name", read_only=True, default=None)
+    distance = serializers.IntegerField(read_only=True)
+    status = serializers.CharField(read_only=True)
+    tonnage = serializers.DecimalField(
+        max_digits=8, decimal_places=2, min_value=Decimal("0"), required=False, allow_null=True
+    )
+
+    class Meta:
+        model = Trip
+        fields = [
+            "id", "vehicle", "vehicle_reg", "driver", "driver_name", "date", "end_date", "origin", "destination",
+            "cargo", "customer", "reference", "tonnage", "odometer_start", "odometer_end", "distance", "status",
+            "notes", "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+    def _clean(self, value, label):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError(f"Enter the {label}.")
+        return value
+
+    def validate_origin(self, value):
+        return self._clean(value, "starting point")
+
+    def validate_destination(self, value):
+        return self._clean(value, "destination")
+
+    def validate_vehicle(self, vehicle):
+        if vehicle.organization_id != _org(self).id or vehicle.is_deleted:
+            raise serializers.ValidationError("Vehicle not found.")
+        return vehicle
+
+    def validate_driver(self, driver):
+        if driver is not None and (driver.organization_id != _org(self).id or driver.is_deleted):
+            raise serializers.ValidationError("Driver not found.")
+        return driver
+
+    def validate_date(self, value):
+        if value > timezone.localdate():
+            raise serializers.ValidationError("The date can't be in the future.")
+        return value
+
+    def validate(self, attrs):
+        inst = self.instance
+        get = lambda k: attrs[k] if k in attrs else getattr(inst, k, None)  # noqa: E731
+        start, end = get("odometer_start"), get("odometer_end")
+        if end is not None and start is not None and end < start:
+            raise serializers.ValidationError({"odometer_end": "The closing reading can't be lower than the starting one."})
+        if end is not None and not get("end_date"):
+            attrs["end_date"] = timezone.localdate()
+        if end is None:
+            attrs["end_date"] = None
+        end_date = attrs.get("end_date", get("end_date"))
+        if end_date and get("date") and end_date < get("date"):
+            raise serializers.ValidationError({"end_date": "The trip can't end before it started."})
+        if inst is None and "driver" not in attrs and attrs.get("vehicle") is not None:
+            attrs["driver"] = attrs["vehicle"].driver  # default to the truck's usual driver
+        return attrs
+
+
+class TripViewSet(OrgScopedViewSet):
+    """The trip logbook. Filter with ?vehicle=<id>, ?driver=<id>, ?status=on_the_road|completed, ?year=2026."""
+
+    queryset = Trip.objects.filter(is_deleted=False, vehicle__is_deleted=False).select_related("vehicle", "driver")
+    serializer_class = TripSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        p = self.request.query_params
+        if p.get("vehicle"):
+            qs = qs.filter(vehicle_id=p["vehicle"])
+        if p.get("driver"):
+            qs = qs.filter(driver_id=p["driver"])
+        if p.get("status") == "on_the_road":
+            qs = qs.filter(odometer_end__isnull=True)
+        elif p.get("status") == "completed":
+            qs = qs.filter(odometer_end__isnull=False)
+        if p.get("year", "").isdigit():
+            qs = qs.filter(date__year=int(p["year"]))
+        return qs
+
+    def check_limits(self, org):
+        sub = getattr(org, "subscription", None)
+        if sub is None or not sub.is_entitled:
+            raise PermissionDenied("Your subscription is not active.")
+
+    def _sync_odometer(self, trip):
+        reading = trip.odometer_end if trip.odometer_end is not None else trip.odometer_start
+        vehicle = trip.vehicle
+        if reading and reading > vehicle.odometer:
+            vehicle.odometer = reading
+            vehicle.save(update_fields=["odometer"])
+
+    def perform_create(self, serializer):
+        org = get_membership(self.request).organization
+        self.check_limits(org)
+        self._sync_odometer(serializer.save(organization=org, created_by=self.request.user))
+
+    def perform_update(self, serializer):
+        self._sync_odometer(serializer.save())
 
     def perform_destroy(self, instance):
         instance.is_deleted = True

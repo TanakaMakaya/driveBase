@@ -4,7 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .documents import DocumentViewSet, NotificationsView
 from .feedback import FeedbackView
 from .exports import FleetReportView, VehicleReportView
-from .fleet import DriverViewSet, FuelLogViewSet
+from .fleet import DriverViewSet, FuelLogViewSet, TripViewSet
 from .uploads import LocalUploadView, PresignView
 from .views import AttachmentViewSet, ServiceRecordViewSet, VehiclePhotoViewSet, VehicleViewSet
 
@@ -16,6 +16,7 @@ router.register("attachments", AttachmentViewSet, basename="attachment")
 router.register("documents", DocumentViewSet, basename="document")
 router.register("drivers", DriverViewSet, basename="driver")
 router.register("fuel-logs", FuelLogViewSet, basename="fuel-log")
+router.register("trips", TripViewSet, basename="trip")
 
 urlpatterns = [
     path("uploads/presign/", PresignView.as_view(), name="upload-presign"),

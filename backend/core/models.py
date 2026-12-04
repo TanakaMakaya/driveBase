@@ -217,6 +217,44 @@ class FuelLog(models.Model):
         indexes = [models.Index(fields=["organization", "vehicle", "date"])]
 
 
+class Trip(models.Model):
+    """One trip in the logbook: where a truck went, what it carried and how far it drove.
+
+    A trip is "on the road" until a closing odometer reading is recorded, then it is completed.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="trips")
+    driver = models.ForeignKey(Driver, null=True, blank=True, on_delete=models.SET_NULL, related_name="trips")
+    date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    origin = models.CharField(max_length=120)
+    destination = models.CharField(max_length=120)
+    cargo = models.CharField(max_length=120, blank=True)
+    customer = models.CharField(max_length=120, blank=True)
+    reference = models.CharField(max_length=60, blank=True, help_text="Waybill or delivery note number")
+    tonnage = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    odometer_start = models.PositiveIntegerField()
+    odometer_end = models.PositiveIntegerField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    is_deleted = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        indexes = [models.Index(fields=["organization", "vehicle", "date"])]
+
+    @property
+    def status(self):
+        return "completed" if self.odometer_end is not None else "on_the_road"
+
+    @property
+    def distance(self):
+        return None if self.odometer_end is None else self.odometer_end - self.odometer_start
+
+
 class Feedback(models.Model):
     """Messages sent from the in-app Help & feedback form. Kept so nothing is lost if email fails."""
 
