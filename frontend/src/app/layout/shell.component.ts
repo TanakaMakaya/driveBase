@@ -179,6 +179,8 @@ export class ShellComponent implements OnInit, OnDestroy {
       { label: 'Vehicles', icon: 'veh', link: '/vehicles' },
       { label: 'Drivers', icon: 'driver', link: '/drivers' },
       { label: 'Team', icon: 'team', link: '/team' } ] },
+    { title: 'OPERATIONS', items: [
+      { label: 'Trips', icon: 'route', link: '/trips' } ] },
     { title: 'COSTS', items: [
       { label: 'Fuel log', icon: 'fuel', link: '/fuel' },
       { label: 'Services', icon: 'svc', link: '/services' } ] },

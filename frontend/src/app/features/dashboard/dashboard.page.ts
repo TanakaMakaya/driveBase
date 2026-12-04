@@ -5,6 +5,7 @@ import { NotificationService } from '../../core/notification.service';
 import { fmtDate, money } from '../../shared/format';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { FuelService } from '../fuel/fuel.service';
+import { TripService } from '../trips/trip.service';
 import { SERVICE_TYPES, ServiceRecordService } from '../vehicles/service-record.service';
 import { VehicleService } from '../vehicles/vehicle.service';
 
@@ -41,6 +42,55 @@ interface Activity {
 
     @if (records.offline() || fuel.offline()) {
       <div class="mt-6 rounded-xl bg-soon-bg px-4 py-3 text-sm text-soon-fg">You're offline. Showing the last saved data.</div>
+    }
+
+    @if (vehicles.items().length) {
+      <section class="mt-8 overflow-hidden rounded-3xl bg-moss p-8 text-white shadow-lg">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="text-[13px] font-medium tracking-[.2em] text-white/70">TODAY</div>
+            <h2 class="mt-1.5 font-display text-4xl leading-none">{{ todayLabel }}</h2>
+          </div>
+          <a routerLink="/trips" class="rounded-xl bg-white/15 px-4 py-2.5 text-sm font-medium hover:bg-white/25">Open logbook</a>
+        </div>
+
+        <div class="mt-7 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-5">
+          <div>
+            <div class="font-display text-6xl leading-none">{{ daily().trips }}</div>
+            <div class="mt-2 text-sm text-white/75">{{ daily().trips === 1 ? 'trip' : 'trips' }} today</div>
+          </div>
+          <div>
+            <div class="font-display text-6xl leading-none">{{ daily().tonnage.toLocaleString('en-ZA', { maximumFractionDigits: 1 }) }}<span class="ml-1 text-3xl">t</span></div>
+            <div class="mt-2 text-sm text-white/75">tonnage moved</div>
+          </div>
+          <div>
+            <div class="font-display text-6xl leading-none">{{ daily().km.toLocaleString('en-ZA') }}<span class="ml-1 text-3xl">km</span></div>
+            <div class="mt-2 text-sm text-white/75">driven</div>
+          </div>
+          <div>
+            <div class="font-display text-6xl leading-none">{{ daily().onRoad }}</div>
+            <div class="mt-2 text-sm text-white/75">on the road now</div>
+          </div>
+          <div>
+            <div class="font-display text-6xl leading-none">{{ daily().litres.toLocaleString('en-ZA', { maximumFractionDigits: 0 }) }}<span class="ml-1 text-3xl">L</span></div>
+            <div class="mt-2 text-sm text-white/75">fuel logged</div>
+          </div>
+        </div>
+
+        @if (daily().trucks.length) {
+          <div class="mt-7 flex flex-wrap gap-2.5 border-t border-white/20 pt-5">
+            @for (r of daily().trucks; track r.id) {
+              <a [routerLink]="['/vehicles', r.id]" class="flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-sm hover:bg-white/25">
+                <span class="font-mono font-medium">{{ r.reg }}</span>
+                <span class="text-white/80">{{ r.trips }} {{ r.trips === 1 ? 'trip' : 'trips' }}@if (r.tonnage) { · {{ r.tonnage.toLocaleString('en-ZA', { maximumFractionDigits: 1 }) }} t }</span>
+                @if (r.onRoad) { <span class="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-moss">On the road</span> }
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="mt-7 border-t border-white/20 pt-5 text-sm text-white/80">No trips logged today yet. Log the first one in the logbook.</p>
+        }
+      </section>
     }
 
     <section class="mt-8 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
@@ -192,6 +242,7 @@ export class DashboardPage implements OnInit {
   vehicles = inject(VehicleService);
   records = inject(ServiceRecordService);
   fuel = inject(FuelService);
+  trips = inject(TripService);
   notify = inject(NotificationService);
 
   money = money;
@@ -265,8 +316,35 @@ export class DashboardPage implements OnInit {
     return rows.filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   });
 
+  readonly todayLabel = new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  /** Everything the fleet did today: trips started, tonnage, km finished today, trucks still out, fuel. */
+  daily = computed(() => {
+    const d = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in the person's own time zone
+    const all = this.trips.items();
+    const started = all.filter((t) => t.date === d);
+    const out = all.filter((t) => t.status === 'on_the_road');
+    const byTruck = new Map<string, { id: string; reg: string; trips: number; tonnage: number; onRoad: boolean }>();
+    const row = (t: { vehicle: string; vehicle_reg: string }) => {
+      let r = byTruck.get(t.vehicle);
+      if (!r) { r = { id: t.vehicle, reg: t.vehicle_reg, trips: 0, tonnage: 0, onRoad: false }; byTruck.set(t.vehicle, r); }
+      return r;
+    };
+    for (const t of started) { const r = row(t); r.trips++; r.tonnage += Number(t.tonnage ?? 0); }
+    for (const t of out) row(t).onRoad = true;
+    return {
+      trips: started.length,
+      tonnage: started.reduce((s, t) => s + Number(t.tonnage ?? 0), 0),
+      km: all.filter((t) => t.end_date === d).reduce((s, t) => s + (t.distance ?? 0), 0),
+      onRoad: out.length,
+      litres: this.fuel.items().filter((f) => f.date === d).reduce((s, f) => s + Number(f.litres), 0),
+      trucks: [...byTruck.values()].sort((a, b) => b.tonnage - a.tonnage || b.trips - a.trips).slice(0, 8),
+    };
+  });
+
   ngOnInit() {
     if (!this.vehicles.loaded()) this.vehicles.load().catch(() => {});
+    this.trips.load().catch(() => {});
     this.records.loadAll().catch(() => {});
     this.fuel.load().catch(() => {});
     this.notify.load().catch(() => {});

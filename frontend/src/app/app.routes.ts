@@ -36,6 +36,7 @@ export const routes: Routes = [
             { path: 'vehicles/:id', loadComponent: () => import('./features/vehicles/vehicle-detail.page').then((m) => m.VehicleDetailPage) },
       { path: 'team', loadComponent: page, data: { title: 'Team', section: 'Fleet' } },
       { path: 'drivers', loadComponent: () => import('./features/drivers/drivers.page').then((m) => m.DriversPage) },
+      { path: 'trips', loadComponent: () => import('./features/trips/trips.page').then((m) => m.TripsPage) },
       { path: 'fuel', loadComponent: () => import('./features/fuel/fuel.page').then((m) => m.FuelPage) },
       { path: 'services', loadComponent: () => import('./features/services/services.page').then((m) => m.ServicesPage) },
       { path: 'documents', loadComponent: () => import('./features/documents/documents.page').then((m) => m.DocumentsPage) },
